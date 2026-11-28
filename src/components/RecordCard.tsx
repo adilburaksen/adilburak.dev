@@ -1,5 +1,6 @@
 import React from 'react';
 import { Post } from '../types';
+import { Link } from '../router';
 import ExternalLink from './ExternalLink';
 import Tag from './Tag';
 
@@ -11,43 +12,27 @@ interface RecordCardProps {
 
 const titleHover =
   'transition-[box-shadow] group-hover:[box-shadow:inset_0_-1px_0_var(--signal)]';
-const arrowClass = 'text-signal opacity-50 transition-opacity group-hover:opacity-100';
 
-/** Writing record. Metadata stacks above the title on mobile. */
+/** Writing record. Links to the on-domain briefing with a quick link to Medium. */
 const RecordCard: React.FC<RecordCardProps> = ({ post, variant }) => {
+  const internalPath = `/writing/${post.id}/`;
+
   if (variant === 'compact') {
     const tagLine = post.tags.join(' · ');
     return (
       <article className="group border-b border-subtle py-4">
-        {/* Desktop: date · title · tags */}
-        <div className="hidden items-baseline gap-6 sm:grid sm:grid-cols-[110px_1fr_auto]">
-          <span className="font-mono text-xs text-muted transition-colors group-hover:text-signal">
+        <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1.5 sm:grid sm:grid-cols-[110px_1fr_auto] sm:gap-6">
+          <span className="font-mono text-[11.5px] text-muted transition-colors group-hover:text-signal sm:text-xs">
             {post.date}
           </span>
-          <ExternalLink
-            href={post.externalLink}
-            className={`font-display text-[19px] text-primary ${titleHover}`}
-            arrowClassName={`text-[11px] ${arrowClass}`}
-          >
-            {post.title}
-          </ExternalLink>
-          <span className="font-mono text-[10.5px] uppercase tracking-[0.1em] text-muted">
+          <h3 className="order-3 m-0 w-full font-display text-[18px] font-normal leading-[1.3] text-primary sm:order-2 sm:w-auto sm:text-[19px]">
+            <Link to={internalPath} className={`text-primary ${titleHover}`}>
+              {post.title}
+            </Link>
+          </h3>
+          <span className="order-2 font-mono text-[10px] uppercase tracking-[0.1em] text-muted sm:order-3 sm:text-[10.5px]">
             {tagLine}
           </span>
-        </div>
-        {/* Mobile: date + tags above title */}
-        <div className="sm:hidden">
-          <div className="mb-1.5 font-mono text-[11.5px] text-muted transition-colors group-hover:text-signal">
-            {post.date}{' '}
-            <span className="text-[10px] uppercase tracking-[0.1em]">{tagLine}</span>
-          </div>
-          <ExternalLink
-            href={post.externalLink}
-            className={`font-display text-[18px] leading-[1.3] text-primary ${titleHover}`}
-            arrowClassName={`text-[11px] ${arrowClass}`}
-          >
-            {post.title}
-          </ExternalLink>
         </div>
       </article>
     );
@@ -59,18 +44,28 @@ const RecordCard: React.FC<RecordCardProps> = ({ post, variant }) => {
         {post.date}
       </span>
       <div className="max-w-reading">
-        <ExternalLink
-          href={post.externalLink}
-          className={`font-display text-[22px] leading-[1.3] text-primary ${titleHover}`}
-          arrowClassName={`text-xs ${arrowClass}`}
-        >
-          {post.title}
-        </ExternalLink>
+        <h2 className="m-0 font-display text-[22px] font-normal leading-[1.3] text-primary">
+          <Link to={internalPath} className={`text-primary ${titleHover}`}>
+            {post.title}
+          </Link>
+        </h2>
         <p className="mb-3 mt-2.5 text-[15px] leading-[1.6] text-muted">{post.summary}</p>
         <div className="flex flex-wrap gap-2">
           {post.tags.map((tag) => (
             <Tag key={tag}>{tag}</Tag>
           ))}
+        </div>
+        <div className="mt-3.5 flex flex-wrap gap-5 font-mono text-xs">
+          <Link to={internalPath} className="text-signal transition-colors hover:text-signalhover">
+            read briefing →
+          </Link>
+          <ExternalLink
+            href={post.externalLink}
+            className="text-muted transition-colors hover:text-primary"
+            arrowClassName="text-signal opacity-70"
+          >
+            full essay on medium
+          </ExternalLink>
         </div>
       </div>
     </article>

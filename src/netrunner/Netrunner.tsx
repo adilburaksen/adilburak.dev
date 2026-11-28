@@ -385,7 +385,7 @@ const Netrunner: React.FC = () => {
               </h2>
             </div>
             <button type="button" className="nr-btn nr-btn--sm" onClick={closePanel}>
-              close [esc]
+              close<span className="nr-hide-sm">&nbsp;[esc]</span>
             </button>
           </div>
           <div className="nr-panel-body">{panelBody()}</div>

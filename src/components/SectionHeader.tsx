@@ -14,9 +14,9 @@ const SectionHeader: React.FC<SectionHeaderProps> = ({ title, action, className 
       className ?? ''
     }`}
   >
-    <span>
+    <h2 className="m-0 font-mono text-xs font-normal uppercase tracking-[0.14em] text-muted">
       <span className="text-signal">//</span> {title}
-    </span>
+    </h2>
     {action && <span className="normal-case tracking-normal">{action}</span>}
   </div>
 );

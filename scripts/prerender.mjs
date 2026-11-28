@@ -22,10 +22,12 @@ function applyMeta(html, meta) {
   const t = escapeAttr(meta.title);
   const d = escapeAttr(meta.description);
   const c = escapeAttr(meta.canonical);
+  const ogType = escapeAttr(meta.ogType || 'website');
   let out = html
     .replace(/<title>[\s\S]*?<\/title>/, `<title>${t}</title>`)
     .replace(/<meta name="description" content="[\s\S]*?"\s*\/?>/, `<meta name="description" content="${d}" />`)
     .replace(/<link rel="canonical" href="[\s\S]*?"\s*\/?>/, `<link rel="canonical" href="${c}" />`)
+    .replace(/<meta property="og:type" content="[\s\S]*?"\s*\/?>/, `<meta property="og:type" content="${ogType}" />`)
     .replace(/<meta property="og:url" content="[\s\S]*?"\s*\/?>/, `<meta property="og:url" content="${c}" />`)
     .replace(/<meta property="og:title" content="[\s\S]*?"\s*\/?>/, `<meta property="og:title" content="${t}" />`)
     .replace(/<meta property="og:description" content="[\s\S]*?"\s*\/?>/, `<meta property="og:description" content="${d}" />`)
@@ -38,6 +40,7 @@ function applyMeta(html, meta) {
   return out;
 }
 
+const sitemapEntries = [];
 const targets = [...PRERENDER_ROUTES, NOT_FOUND_OUT];
 for (const { path, out } of targets) {
   const { html, meta } = render(path);
@@ -46,5 +49,13 @@ for (const { path, out } of targets) {
   const dest = resolve('dist', out);
   mkdirSync(dirname(dest), { recursive: true });
   writeFileSync(dest, doc);
+  if (meta.index) {
+    const priority = path === '/' ? '1.0' : path.startsWith('/writing/') && path !== '/writing/' ? '0.7' : path === '/projects/' ? '0.7' : '0.8';
+    sitemapEntries.push(`  <url>\n    <loc>${escapeAttr(meta.canonical)}</loc>\n    <priority>${priority}</priority>\n  </url>`);
+  }
   console.log(`prerender: ${path} → dist/${out} (${html.length} bytes, "${meta.title}")`);
 }
+
+const sitemapXml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${sitemapEntries.join('\n')}\n</urlset>\n`;
+writeFileSync(resolve('dist', 'sitemap.xml'), sitemapXml);
+console.log(`prerender: generated dist/sitemap.xml (${sitemapEntries.length} URLs)`);

@@ -51,9 +51,9 @@ const Disclosures: React.FC = () => {
 
             {bigGroups.map((group) => (
               <div key={group.platform} className="mb-8">
-                <div className={subLabel}>
+                <h3 className={subLabel}>
                   {group.platform} · {String(group.companies.length).padStart(2, '0')}
-                </div>
+                </h3>
                 <div className={gridClass}>
                   {group.companies.map((company) => (
                     <span key={company} className="[overflow-wrap:anywhere]">
@@ -68,9 +68,9 @@ const Disclosures: React.FC = () => {
               <div className="grid grid-cols-1 gap-x-12 gap-y-8 sm:grid-cols-2">
                 {smallGroups.map((group) => (
                   <div key={group.platform}>
-                    <div className={subLabel}>
+                    <h3 className={subLabel}>
                       {group.platform} · {String(group.companies.length).padStart(2, '0')}
-                    </div>
+                    </h3>
                     <div className="font-mono text-[13px]">
                       {group.companies.map((company) => (
                         <div key={company} className="[overflow-wrap:anywhere]">

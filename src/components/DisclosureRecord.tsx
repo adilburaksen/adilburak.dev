@@ -14,10 +14,10 @@ const idClass =
 
 const DisclosureRecord: React.FC<DisclosureRecordProps> = ({ cve, variant }) => {
   const title = (
-    <div className="my-2 font-display text-[20px] leading-[1.25] sm:my-2.5 sm:text-[22px]">
+    <h3 className="my-2 font-display text-[20px] font-normal leading-[1.25] sm:my-2.5 sm:text-[22px]">
       {cve.title}{' '}
       <span className="font-serif text-[16px] text-muted sm:text-[17px]">— {cve.vendor}</span>
-    </div>
+    </h3>
   );
 
   if (variant === 'home') {
@@ -50,10 +50,10 @@ const DisclosureRecord: React.FC<DisclosureRecordProps> = ({ cve, variant }) => 
         </ExternalLink>
         <span className="hidden shrink-0 font-mono text-xs text-muted sm:block">{cve.year}</span>
       </div>
-      <div className="my-2 font-display text-[20px] leading-[1.25] sm:my-2.5 sm:text-[23px]">
+      <h3 className="my-2 font-display text-[20px] font-normal leading-[1.25] sm:my-2.5 sm:text-[23px]">
         {cve.title}{' '}
         <span className="font-serif text-[16px] text-muted sm:text-[17px]">— {cve.vendor}</span>
-      </div>
+      </h3>
       <div className="mb-2.5 flex flex-wrap gap-2 sm:mb-3">
         <Tag variant="strong">{cve.severity}</Tag>
         <Tag>{cve.role}</Tag>

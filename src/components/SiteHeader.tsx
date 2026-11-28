@@ -29,10 +29,6 @@ const SiteHeader: React.FC = () => (
 
     <div className="relative mt-3.5 border-y border-subtle sm:hidden">
       <CommandNavigation variant="bar" />
-      <div
-        className="pointer-events-none absolute inset-y-0 right-0 w-9 bg-gradient-to-l from-canvas to-transparent"
-        aria-hidden="true"
-      />
     </div>
   </header>
 );

@@ -10,30 +10,34 @@
 :root {
   --canvas: #07090a;
   --surface-1: #0e1213;
-  --text-primary: #e9efe6;
-  --text-muted: #8e9a8f;
-  --border-subtle: #1d2422;
-  --border-strong: #34403a;
+  --surface-elevated: #141a1c;
+  --text-primary: #edf3ea;
+  --text-muted: #9aa89c;
+  --border-subtle: #222b28;
+  --border-strong: #3d4c45;
   --signal: #e4ff3a;
   --signal-hover: #3df5ff;
   --ice: #3df5ff;
   --grid: rgba(228, 255, 58, 0.035);
   --focus: var(--ice);
+  --consent-shadow: 0 -16px 40px rgba(0, 0, 0, 0.78);
 }
 
 [data-theme='light'] {
   /* Daylight: the scene's own palette — acid-tinted paper, black ink, ice-cyan accent. */
   --canvas: #f3f5dd;
   --surface-1: #e9edc8;
+  --surface-elevated: #dfe5b8;
   --text-primary: #0b0d0c;
-  --text-muted: #4b5140;
-  --border-subtle: #d3d8ab;
-  --border-strong: #8d9466;
+  --text-muted: #434939;
+  --border-subtle: #cbd1a1;
+  --border-strong: #7e8659;
   --signal: #00727d;
   --signal-hover: #0b0d0c;
   --ice: #00727d;
   --grid: rgba(11, 13, 12, 0.045);
   --focus: var(--ice);
+  --consent-shadow: 0 -12px 30px rgba(11, 13, 12, 0.14);
 }
 
 body {
@@ -107,9 +111,20 @@ html.nr-page body::after {
 /* Cursor glyph — identity panel prompt and 404 only */
 .blink { animation: sa-blink 1.1s step-end infinite; }
 
+@keyframes sa-slide-up {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+.consent-bar {
+  background-color: var(--surface-elevated);
+  box-shadow: var(--consent-shadow);
+  animation: sa-slide-up 200ms ease-out both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   /* Rise collapses to opacity-only; cursor stops blinking */
   .anim-rise { animation: sa-fade 180ms ease-out both; }
+  .consent-bar { animation: none; }
   .blink { animation: none !important; }
   body { transition: none; }
 }

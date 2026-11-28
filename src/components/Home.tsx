@@ -41,8 +41,8 @@ const Home: React.FC = () => {
   return (
     <div className="anim-fade">
       {/* Hero: identity + evidence ledger */}
-      <section className="mb-10 grid grid-cols-1 gap-10 sm:mb-[88px] lg:grid-cols-[7fr_5fr] lg:items-start lg:gap-14">
-        <TerminalPanel>
+      <section className="mb-10 grid grid-cols-1 gap-10 sm:mb-[88px] min-[960px]:grid-cols-[7fr_5fr] min-[960px]:items-stretch min-[960px]:gap-14">
+        <TerminalPanel className="h-full">
           <div className="font-mono text-xs text-muted">
             <span className="text-signal">$</span> whoami
           </div>
@@ -56,43 +56,59 @@ const Home: React.FC = () => {
           <div className="mt-5 font-mono text-xs text-muted sm:mt-6">
             <span className="text-signal">$</span> cat ./signal.txt
           </div>
-          <p className="mt-2.5 max-w-[34rem] text-[16px] leading-[1.62] opacity-90 sm:text-[17px] sm:leading-[1.65]">
+          <p className="mt-2.5 max-w-[34rem] text-[16px] leading-[1.62] text-primary/95 sm:text-[17px] sm:leading-[1.65]">
             {AUTHOR_PROFILE.bio}
           </p>
-          <div className="mt-6 flex flex-col gap-2.5 font-mono text-[13px] sm:flex-row sm:gap-3">
+          <div className="mt-6 flex flex-col gap-2.5 font-mono text-[13px] sm:flex-row sm:flex-wrap sm:gap-3">
             <Link
               to="/disclosures/"
               className="rounded-control border border-signal px-[18px] py-[13px] text-center text-signal transition-colors hover:bg-signal hover:text-canvas sm:py-2.5"
             >
               view disclosures →
             </Link>
-            <ExternalLink
-              href={AUTHOR_PROFILE.socials.linkedin}
-              className="rounded-control border border-subtle px-[18px] py-[13px] text-center text-muted transition-colors hover:border-strong hover:text-primary sm:py-2.5"
-            >
-              linkedin
-            </ExternalLink>
+            <div className="grid grid-cols-3 gap-2 sm:contents">
+              <ExternalLink
+                href={AUTHOR_PROFILE.socials.linkedin}
+                className="whitespace-nowrap rounded-control border border-strong px-2 py-[13px] text-center text-[12px] text-primary/90 transition-colors hover:border-signal hover:text-signal sm:px-[18px] sm:py-2.5 sm:text-[13px]"
+              >
+                linkedin
+              </ExternalLink>
+              <ExternalLink
+                href={AUTHOR_PROFILE.socials.github}
+                className="whitespace-nowrap rounded-control border border-strong px-2 py-[13px] text-center text-[12px] text-primary/90 transition-colors hover:border-signal hover:text-signal sm:px-[18px] sm:py-2.5 sm:text-[13px]"
+              >
+                github
+              </ExternalLink>
+              <a
+                href={`mailto:${AUTHOR_PROFILE.socials.email}`}
+                className="whitespace-nowrap rounded-control border border-strong px-2 py-[13px] text-center text-[12px] text-primary/90 transition-colors hover:border-signal hover:text-signal sm:px-[18px] sm:py-2.5 sm:text-[13px]"
+              >
+                email
+              </a>
+            </div>
           </div>
-          <div className="mt-6 font-mono text-xs text-muted">
+          <div className="mt-auto pt-6 font-mono text-xs text-muted">
             <span className="text-signal">$</span> <span className="blink text-signal">▍</span>
           </div>
         </TerminalPanel>
 
-        <aside className="cut self-start border border-subtle bg-surface">
+        <aside className="cut flex h-full flex-col border border-subtle bg-surface">
           <div className="flex justify-between border-b border-subtle px-4 py-3 font-mono text-[10.5px] uppercase tracking-[0.14em] text-muted sm:px-5 sm:text-[11px]">
-            <span>
+            <h2 className="m-0 font-mono text-[10.5px] font-normal uppercase tracking-[0.14em] text-muted sm:text-[11px]">
               <span className="text-signal">//</span> Evidence
-            </span>
+            </h2>
             <span>ledger · {String(EVIDENCE_METRICS.length).padStart(2, '0')}</span>
           </div>
-          {EVIDENCE_METRICS.map((metric, idx) => (
-            <div
-              key={metric.label}
-              className={idx < EVIDENCE_METRICS.length - 1 ? 'border-b border-subtle' : undefined}
-            >
-              <EvidenceMetric metric={metric} />
-            </div>
-          ))}
+          <div className="flex flex-1 flex-col justify-between">
+            {EVIDENCE_METRICS.map((metric, idx) => (
+              <div
+                key={metric.label}
+                className={idx < EVIDENCE_METRICS.length - 1 ? 'border-b border-subtle' : undefined}
+              >
+                <EvidenceMetric metric={metric} />
+              </div>
+            ))}
+          </div>
         </aside>
       </section>
 
@@ -107,17 +123,19 @@ const Home: React.FC = () => {
           <div className="mb-2 font-mono text-xs text-muted">
             {project.year} <span className="text-signal">/</span> {project.status.toLowerCase()}
           </div>
-          {project.link ? (
-            <ExternalLink
-              href={project.link}
-              className="font-mono text-[16px] text-primary [overflow-wrap:anywhere]"
-              arrowClassName="text-signal opacity-70"
-            >
-              {project.name}
-            </ExternalLink>
-          ) : (
-            <div className="font-mono text-[16px] text-primary [overflow-wrap:anywhere]">{project.name}</div>
-          )}
+          <h3 className="m-0 font-mono text-[16px] font-normal text-primary [overflow-wrap:anywhere]">
+            {project.link ? (
+              <ExternalLink
+                href={project.link}
+                className="text-primary transition-colors hover:text-signal"
+                arrowClassName="text-signal opacity-70"
+              >
+                {project.name}
+              </ExternalLink>
+            ) : (
+              project.name
+            )}
+          </h3>
           <p className="mt-3 text-[15px] leading-[1.6] text-muted sm:max-w-[30rem]">
             {project.description}
           </p>

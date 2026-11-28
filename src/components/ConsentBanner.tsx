@@ -49,13 +49,13 @@ const ConsentBanner: React.FC = () => {
       role="dialog"
       aria-modal="false"
       aria-label="Analytics consent"
-      className="anim-rise fixed inset-x-0 bottom-0 z-50 border-t border-strong bg-surface"
+      className="consent-bar fixed inset-x-0 bottom-0 z-50 border-t border-strong"
     >
       <div
         className={`${SHELL_X} flex flex-col gap-3 py-4 pb-[max(1rem,env(safe-area-inset-bottom))] font-mono text-xs leading-[1.65] text-muted sm:flex-row sm:items-center sm:justify-between sm:gap-6`}
       >
         <div className="min-w-0">
-          <div>
+          <div className="text-primary">
             <span className="text-signal">$</span> consent --analytics
           </div>
           <p className="mt-1.5 sm:max-w-[52rem]">
@@ -75,7 +75,7 @@ const ConsentBanner: React.FC = () => {
           <button
             type="button"
             onClick={() => decide(false)}
-            className="h-11 rounded-control border border-subtle px-[18px] text-muted transition-colors hover:border-strong hover:text-primary"
+            className="h-11 rounded-control border border-strong px-[18px] text-primary transition-colors hover:border-signal hover:text-signal"
           >
             deny
           </button>

@@ -837,7 +837,13 @@ html.nr-page body {
   font-size: 12px;
 }
 
-/* ── small screens / portrait: stage on top, nodes as a list, panel as sheet ── */
+@media (hover: none), (pointer: coarse) {
+  .nr-keys {
+    display: none;
+  }
+}
+
+/* ── small screens / portrait: stage on top, nodes as a touch grid, panel as sheet ── */
 @media (max-width: 820px), (orientation: portrait) {
   .nr-root {
     overflow-y: auto;
@@ -863,23 +869,32 @@ html.nr-page body {
   }
   .nr-sub {
     position: fixed;
-    bottom: 12px;
+    bottom: max(12px, env(safe-area-inset-bottom));
     width: calc(100% - 24px);
     z-index: 25;
     font-size: 13px;
+  }
+  .has-panel .nr-sub {
+    display: none;
   }
   .nr-nodes {
     position: relative;
     left: auto;
     bottom: auto;
     display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
-    padding: 16px 16px 120px;
+    padding: 16px 16px calc(120px + env(safe-area-inset-bottom));
   }
   .nr-node {
     min-height: 52px;
     padding: 12px 14px;
-    font-size: 13px;
+    font-size: 12.5px;
+    align-items: center;
+    justify-content: flex-start;
+  }
+  .nr-node:last-of-type:nth-of-type(odd) {
+    grid-column: 1 / -1;
   }
   .nr-keys {
     display: none;
@@ -890,14 +905,17 @@ html.nr-page body {
     border-left: 0;
   }
   .nr-panel-head {
-    padding-top: 60px;
+    padding: 60px 18px 16px;
+  }
+  .nr-panel-body {
+    padding: 16px 18px calc(40px + env(safe-area-inset-bottom));
   }
   .nr-panel-title {
     font-size: 24px;
   }
   .nr-hud {
     position: fixed;
-    background: rgba(6, 7, 8, 0.92);
+    background: rgba(6, 7, 8, 0.94);
     padding: 10px 12px;
   }
   .nr-hud-mode,

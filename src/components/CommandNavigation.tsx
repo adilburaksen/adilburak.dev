@@ -28,20 +28,25 @@ const CommandNavigation: React.FC<CommandNavigationProps> = ({ variant }) => {
   const { path } = useRouter();
   const current = normalizePath(path);
 
+  const isActive = (to: string) => {
+    const target = normalizePath(to);
+    return target === '/' ? current === '/' : current === target || current.startsWith(target);
+  };
+
   if (variant === 'bar') {
     return (
       <nav
         aria-label="Primary"
-        className="flex overflow-x-auto whitespace-nowrap [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="flex items-center justify-between overflow-x-auto whitespace-nowrap px-2 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden min-[420px]:px-3"
       >
         {NAV_ITEMS.map((item) => {
-          const isCurrent = current === normalizePath(item.to);
+          const isCurrent = isActive(item.to);
           return (
             <Link
               key={item.to}
               to={item.to}
               aria-current={isCurrent ? 'page' : undefined}
-              className={`shrink-0 px-4 py-[13px] font-mono text-[13px] snap-start transition-colors ${
+              className={`shrink-0 px-2 py-[13px] font-mono text-[11.5px] snap-start transition-colors min-[420px]:px-3 min-[420px]:text-[12.5px] ${
                 isCurrent
                   ? 'text-primary [box-shadow:inset_0_-2px_0_var(--signal)]'
                   : 'text-muted hover:text-primary'
@@ -59,7 +64,7 @@ const CommandNavigation: React.FC<CommandNavigationProps> = ({ variant }) => {
   return (
     <nav aria-label="Primary" className="flex items-baseline gap-[26px]">
       {NAV_ITEMS.map((item) => {
-        const isCurrent = current === normalizePath(item.to);
+        const isCurrent = isActive(item.to);
         return (
           <Link
             key={item.to}

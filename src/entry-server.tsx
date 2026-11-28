@@ -1,5 +1,6 @@
 import { renderToString } from 'react-dom/server';
 import App from './App';
+import { RESEARCH_POSTS } from './constants';
 import { getMeta, RouteMeta } from './seo';
 import { NOT_FOUND_PATH } from './router';
 
@@ -8,6 +9,10 @@ export const PRERENDER_ROUTES: { path: string; out: string }[] = [
   { path: '/', out: 'index.html' },
   { path: '/about/', out: 'about/index.html' },
   { path: '/writing/', out: 'writing/index.html' },
+  ...RESEARCH_POSTS.map((post) => ({
+    path: `/writing/${post.id}/`,
+    out: `writing/${post.id}/index.html`,
+  })),
   { path: '/projects/', out: 'projects/index.html' },
   { path: '/disclosures/', out: 'disclosures/index.html' },
   { path: '/netrunner/', out: 'netrunner/index.html' },

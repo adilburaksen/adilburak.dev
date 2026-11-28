@@ -48,7 +48,7 @@ export const BreachLogs: React.FC = () => {
             <Ext href={c.link}>advisory</Ext>
           </article>
         ))}
-        {PROJECTS.filter((p): p is typeof p & { link: string } => Boolean(p.link)).map((p) => (
+        {PROJECTS.filter((p): p is typeof p & { link: string } => Boolean(p.link) && p.category === 'exploit').map((p) => (
           <article key={p.id} className="nr-log">
             <div className="nr-log-head">
               <span className="nr-tag">exploit</span>
@@ -202,6 +202,9 @@ export const Contact: React.FC = () => (
       <Ext href={AUTHOR_PROFILE.socials.x} className="nr-door-btn">
         x
       </Ext>
+      <a href={`mailto:${AUTHOR_PROFILE.socials.email}`} className="nr-door-btn">
+        email
+      </a>
     </div>
     <Link to="/" className="nr-link">
       ↩ leave the deck (normal mode)

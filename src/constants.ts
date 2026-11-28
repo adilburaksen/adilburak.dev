@@ -117,12 +117,17 @@ export const EVIDENCE_METRICS: EvidenceMetric[] = [
   {
     label: 'Experience',
     value: '10+ years',
-    detail: 'banking · telecom · aviation · insurance · e-commerce',
+    detail: 'banking · telecom · aviation · insurance · e\u2011commerce',
   },
   {
     label: 'Published CVE',
     value: 'CVE-2026-31974',
     detail: 'SSRF in OpenProject · fixed in v17.2.0',
+  },
+  {
+    label: 'Track Record',
+    value: '150+ validated',
+    detail: '29 public org acknowledgments · 400+ reports',
   },
 ];
 
@@ -137,18 +142,47 @@ export const PROJECTS: Project[] = [
     link: 'https://github.com/adilburaksen/CVE-2025-25257-Exploit-Tool',
     year: '2025',
     status: 'Active',
+    category: 'exploit',
+    tags: ['Python', 'FortiWeb', 'Pre-Auth SQLi', 'CVSS 9.8'],
+    highlights: [
+      'Targets the pre-authentication SQL injection path in FortiWeb Fabric Connector.',
+      'Supports safe vulnerability detection alongside impact verification for authorized assessments.',
+    ],
   },
   {
     id: 'hunt-ledger',
     name: 'Hunt Ledger',
     description:
       'Self-hosted Next.js / TypeScript research ledger and dashboard for bug bounty work on Bugcrowd. Tracks a hunt board, hunt suggestions, reports, programs, rewards, recurring vulnerability patterns, revisit queues and sessions, integrated with a multi-agent hunting workflow.',
+    year: '2026',
     status: 'Private',
+    category: 'tool',
+    tags: ['Next.js', 'TypeScript', 'Bug Bounty', 'Multi-Agent'],
+    highlights: [
+      'Centralizes target programs, active hunt boards, revisit queues, and historical payout tracking.',
+      'Catalogs recurring vulnerability patterns across submissions to inform new target triage.',
+      'Integrates with a multi-agent hunting workflow for structured recon and follow-up sessions.',
+    ],
+  },
+  {
+    id: 'hackwith-me',
+    name: 'hackwith.me & Netrunner Mode',
+    description:
+      'Open-source security portfolio engineered with React, TypeScript, Vite static SSR prerendering, strict zero-inline-style CSP, automated Medium RSS sync, and an interactive cyberpunk Netrunner deck with an ICE-breaker mini-game.',
+    link: 'https://github.com/adilburaksen/hackwithme',
+    internalLink: '/netrunner/',
+    internalLabel: 'launch netrunner',
+    year: '2026',
+    status: 'Active',
+    category: 'web',
+    tags: ['React', 'TypeScript', 'Vite SSR', 'Strict CSP'],
+    highlights: [
+      'Build-time static prerendering per route with dedicated SEO metadata and zero inline scripts/styles.',
+      'Automated GitHub Actions workflow syncing newly published Medium research into the archive.',
+      'Interactive Netrunner room with keyboard/touch navigation, spatial audio, and an ICE-breaker challenge.',
+    ],
   },
 ];
-
-export const PROJECTS_CURATION_NOTE =
-  'This section is currently being curated. New experiments will be added soon.';
 
 export const PUBLISHED_CVES: PublishedCVE[] = [
   {

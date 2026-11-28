@@ -1,4 +1,5 @@
-import { normalizePath, NOT_FOUND_PATH } from './router';
+import { normalizePath, NOT_FOUND_PATH, resolveWritingSlug } from './router';
+import { RESEARCH_POSTS } from './constants';
 
 export const SITE_ORIGIN = 'https://hackwith.me';
 
@@ -9,6 +10,8 @@ export interface RouteMeta {
   canonical: string;
   /** Whether crawlers should index the route (404 opts out). */
   index: boolean;
+  /** Open Graph type (defaults to 'website'). */
+  ogType?: 'website' | 'article';
 }
 
 const NAME_SUFFIX = 'Adil Burak (0racLe)';
@@ -59,13 +62,27 @@ export function getMeta(path: string): RouteMeta {
   }
   const key = normalizePath(path);
   const def = DEFS[key];
-  if (!def) {
-    return { ...NOT_FOUND_META, canonical: `${SITE_ORIGIN}/`, index: false };
+  if (def) {
+    return {
+      title: def.title,
+      description: def.description,
+      canonical: `${SITE_ORIGIN}${key}`,
+      index: def.index ?? true,
+      ogType: 'website',
+    };
   }
-  return {
-    title: def.title,
-    description: def.description,
-    canonical: `${SITE_ORIGIN}${key}`,
-    index: def.index ?? true,
-  };
+  const slug = resolveWritingSlug(key);
+  if (slug) {
+    const post = RESEARCH_POSTS.find((p) => p.id === slug);
+    if (post) {
+      return {
+        title: `${post.title} — ${NAME_SUFFIX}`,
+        description: post.summary,
+        canonical: `${SITE_ORIGIN}/writing/${post.id}/`,
+        index: true,
+        ogType: 'article',
+      };
+    }
+  }
+  return { ...NOT_FOUND_META, canonical: `${SITE_ORIGIN}/`, index: false };
 }

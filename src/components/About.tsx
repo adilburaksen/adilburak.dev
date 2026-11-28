@@ -31,7 +31,7 @@ const About: React.FC = () => (
       <LabeledSection title="Arsenal">
         <div className="grid max-w-reading grid-cols-1 gap-5 sm:grid-cols-2 sm:gap-12">
           <div>
-            <div className={subLabel}>Certifications</div>
+            <h3 className={subLabel}>Certifications</h3>
             <ul className={listClass}>
               {AUTHOR_PROFILE.certifications.map((cert) => (
                 <li key={cert.name}>
@@ -42,7 +42,7 @@ const About: React.FC = () => (
             </ul>
           </div>
           <div>
-            <div className={subLabel}>Stack</div>
+            <h3 className={subLabel}>Stack</h3>
             <ul className={listClass}>
               {AUTHOR_PROFILE.stack.map((item) => (
                 <li key={item}>{item}</li>
