@@ -20,7 +20,7 @@ export const AUTHOR_PROFILE = {
     statement: 'Open to Europe / US / UAE / Remote',
     location: 'Istanbul, Turkey',
   },
-  bio: 'Application security engineer with 10+ years in offensive and application security across banking, telecom, aviation, insurance and e-commerce. Web, API and mobile security testing, threat modeling and CI/CD security. 150+ validated vulnerabilities, credited for CVE-2026-31974 (OpenProject). OSCP+, eWPTx, eMAPT, CASP.',
+  bio: 'Application security engineer with 10+ years in offensive and application security across banking, telecom, aviation, insurance and e-commerce. Web, API and mobile security testing, threat modeling and CI/CD security. 250+ validated vulnerabilities, credited for CVE-2026-31974 (OpenProject). OSCP+, eWPTx, eMAPT, CASP.',
   socials: {
     linkedin: 'https://www.linkedin.com/in/adilburaksen/',
     github: 'https://github.com/adilburaksen',
@@ -34,7 +34,7 @@ export const AUTHOR_PROFILE = {
       role: 'Independent Security Researcher (Bug Bounty)',
       period: '2018 – Present',
       highlight:
-        '400+ reports and 150+ validated vulnerabilities on Bugcrowd, Synack Red Team, YesWeHack, Intigriti and Immunefi. Credited for CVE-2026-31974 (OpenProject). Broken Function Level Authorization at Indeed reclassified from Informational to P1 after re-triage ($10,000 bounty).',
+        '400+ reports and 250+ validated vulnerabilities on Bugcrowd, Synack Red Team, YesWeHack, Intigriti and Immunefi. Credited for CVE-2026-31974 (OpenProject). Broken Function Level Authorization at Indeed reclassified from Informational to P1 after re-triage ($10,000 bounty).',
     },
     {
       company: 'Abu Dhabi Commercial Bank (ADCB)',
@@ -126,7 +126,7 @@ export const EVIDENCE_METRICS: EvidenceMetric[] = [
   },
   {
     label: 'Track Record',
-    value: '150+ validated',
+    value: '250+ validated',
     detail: '44 public org acknowledgments · 400+ reports',
   },
 ];
@@ -200,7 +200,7 @@ export const PUBLISHED_CVES: PublishedCVE[] = [
 ];
 
 export const ACKNOWLEDGMENTS_INTRO =
-  'Companies that have publicly acknowledged my responsible disclosures across bug bounty platforms. 400+ reports submitted, 150+ validated across Bugcrowd, YesWeHack, Immunefi, and Google VRP.';
+  'Companies that have publicly acknowledged my responsible disclosures across bug bounty platforms. 400+ reports submitted, 250+ validated across Bugcrowd, YesWeHack, Immunefi, and Google VRP.';
 
 export const ACKNOWLEDGMENTS: Acknowledgment[] = [
   // Bugcrowd
