@@ -1,5 +1,5 @@
 import { normalizePath, NOT_FOUND_PATH, resolveWritingSlug } from './router';
-import { RESEARCH_POSTS } from './constants';
+import { ACKNOWLEDGMENTS, RESEARCH_POSTS } from './constants';
 
 export const SITE_ORIGIN = 'https://hackwith.me';
 
@@ -40,7 +40,7 @@ const DEFS: Record<string, { title: string; description: string; index?: boolean
   '/disclosures/': {
     title: `Disclosures — ${NAME_SUFFIX}`,
     description:
-      'Published CVE and 29 public bug-bounty acknowledgments across Bugcrowd, YesWeHack, Immunefi, and Google VRP by Adil Burak (0racLe).',
+      `Published CVE and ${ACKNOWLEDGMENTS.length} public bug-bounty acknowledgments across Bugcrowd, YesWeHack, Immunefi, and Google VRP by Adil Burak (0racLe).`,
   },
   '/netrunner/': {
     title: `Netrunner mode — ${NAME_SUFFIX}`,

@@ -127,7 +127,7 @@ export const EVIDENCE_METRICS: EvidenceMetric[] = [
   {
     label: 'Track Record',
     value: '150+ validated',
-    detail: '29 public org acknowledgments · 400+ reports',
+    detail: '44 public org acknowledgments · 400+ reports',
   },
 ];
 
@@ -221,6 +221,21 @@ export const ACKNOWLEDGMENTS: Acknowledgment[] = [
   { company: 'BlueJeans Network', platform: 'Bugcrowd' },
   { company: 'Indeed', platform: 'Bugcrowd' },
   { company: 'Block Open Source', platform: 'Bugcrowd' },
+  { company: 'LaunchDarkly', platform: 'Bugcrowd' },
+  { company: 'Stiltsoft', platform: 'Bugcrowd' },
+  { company: 'Amoeboids', platform: 'Bugcrowd' },
+  { company: '55 Degrees', platform: 'Bugcrowd' },
+  { company: 'Balsamiq', platform: 'Bugcrowd' },
+  { company: 'META-INF', platform: 'Bugcrowd' },
+  { company: 'Kudos Rewards', platform: 'Bugcrowd' },
+  { company: 'Easy Agile', platform: 'Bugcrowd' },
+  { company: 'Colined', platform: 'Bugcrowd' },
+  { company: 'ToolsPlus', platform: 'Bugcrowd' },
+  { company: 'Resolution', platform: 'Bugcrowd' },
+  { company: 'Kantega SSO', platform: 'Bugcrowd' },
+  { company: 'K15t', platform: 'Bugcrowd' },
+  { company: 'Electroneum', platform: 'Bugcrowd' },
+  { company: 'AppFox', platform: 'Bugcrowd' },
   // YesWeHack
   { company: 'Swiss Post', platform: 'YesWeHack' },
   { company: 'OVHCloud', platform: 'YesWeHack' },
