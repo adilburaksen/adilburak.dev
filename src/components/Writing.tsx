@@ -10,7 +10,7 @@ const Writing: React.FC = () => {
       <PageIntro
         command="ls /writing --sort date"
         title="Archive"
-        meta={`${count} records · briefings on hackwith.me · full essays → medium.com`}
+        meta={`${count} records · external → medium.com`}
       />
       <RecordList posts={RESEARCH_POSTS} variant="full" topBorder />
     </div>

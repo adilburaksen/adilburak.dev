@@ -6,7 +6,6 @@ import React, {
   useState,
 } from 'react';
 import { View } from './types';
-import { RESEARCH_POSTS } from './constants';
 
 /** Canonical, trailing-slash route paths. `/` is the exception. */
 export const ROUTES = ['/', '/about/', '/writing/', '/projects/', '/disclosures/', '/netrunner/'] as const;
@@ -21,15 +20,6 @@ export function normalizePath(input: string): string {
   if (!p.startsWith('/')) p = '/' + p;
   if (p.length > 1) p = p.replace(/\/+$/, '') + '/';
   return p;
-}
-
-/** Extract a known writing slug from `/writing/<slug>/`, or null. */
-export function resolveWritingSlug(path: string): string | null {
-  const norm = normalizePath(path);
-  const match = /^\/writing\/([^/]+)\/$/.exec(norm);
-  if (!match) return null;
-  const slug = match[1];
-  return RESEARCH_POSTS.some((p) => p.id === slug) ? slug : null;
 }
 
 export function resolveView(path: string): View {
@@ -47,7 +37,7 @@ export function resolveView(path: string): View {
     case '/netrunner/':
       return View.NETRUNNER;
     default:
-      return resolveWritingSlug(path) ? View.WRITING_ARTICLE : View.NOT_FOUND;
+      return View.NOT_FOUND;
   }
 }
 

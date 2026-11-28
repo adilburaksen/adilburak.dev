@@ -1,12 +1,11 @@
 import React, { useEffect } from 'react';
-import { RouterProvider, useRouter, resolveView, resolveWritingSlug } from './router';
+import { RouterProvider, useRouter, resolveView } from './router';
 import { getMeta } from './seo';
 import { View } from './types';
 import AppShell from './components/AppShell';
 import Home from './components/Home';
 import About from './components/About';
 import Writing from './components/Writing';
-import WritingArticle from './components/WritingArticle';
 import Projects from './components/Projects';
 import Disclosures from './components/Disclosures';
 import NotFound from './components/NotFound';
@@ -21,10 +20,6 @@ const RouteView: React.FC = () => {
       return <About />;
     case View.WRITING:
       return <Writing />;
-    case View.WRITING_ARTICLE: {
-      const slug = resolveWritingSlug(path);
-      return slug ? <WritingArticle slug={slug} /> : <NotFound />;
-    }
     case View.PROJECTS:
       return <Projects />;
     case View.DISCLOSURES:

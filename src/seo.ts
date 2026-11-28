@@ -1,5 +1,5 @@
-import { normalizePath, NOT_FOUND_PATH, resolveWritingSlug } from './router';
-import { ACKNOWLEDGMENTS, RESEARCH_POSTS } from './constants';
+import { normalizePath, NOT_FOUND_PATH } from './router';
+import { ACKNOWLEDGMENTS } from './constants';
 
 export const SITE_ORIGIN = 'https://hackwith.me';
 
@@ -62,27 +62,14 @@ export function getMeta(path: string): RouteMeta {
   }
   const key = normalizePath(path);
   const def = DEFS[key];
-  if (def) {
-    return {
-      title: def.title,
-      description: def.description,
-      canonical: `${SITE_ORIGIN}${key}`,
-      index: def.index ?? true,
-      ogType: 'website',
-    };
+  if (!def) {
+    return { ...NOT_FOUND_META, canonical: `${SITE_ORIGIN}/`, index: false };
   }
-  const slug = resolveWritingSlug(key);
-  if (slug) {
-    const post = RESEARCH_POSTS.find((p) => p.id === slug);
-    if (post) {
-      return {
-        title: `${post.title} — ${NAME_SUFFIX}`,
-        description: post.summary,
-        canonical: `${SITE_ORIGIN}/writing/${post.id}/`,
-        index: true,
-        ogType: 'article',
-      };
-    }
-  }
-  return { ...NOT_FOUND_META, canonical: `${SITE_ORIGIN}/`, index: false };
+  return {
+    title: def.title,
+    description: def.description,
+    canonical: `${SITE_ORIGIN}${key}`,
+    index: def.index ?? true,
+    ogType: 'website',
+  };
 }

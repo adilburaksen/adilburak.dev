@@ -13,34 +13,6 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://hackwith.me/writing/a-schema-value-is-not-a-source-literal/</loc>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://hackwith.me/writing/when-a-sandboxed-result-is-painted-back-into-the-app-origin/</loc>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://hackwith.me/writing/the-model-cannot-tell-a-table-cell-from-an-instruction/</loc>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://hackwith.me/writing/we-keep-updating-ai-but-not-the-abstractions-beneath-it/</loc>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://hackwith.me/writing/apis-from-subroutine-libraries-to-zero-trust/</loc>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://hackwith.me/writing/the-age-of-insecurity/</loc>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://hackwith.me/writing/how-long-has-it-been/</loc>
-    <priority>0.7</priority>
-  </url>
-  <url>
     <loc>https://hackwith.me/projects/</loc>
     <priority>0.7</priority>
   </url>

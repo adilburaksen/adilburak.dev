@@ -1,6 +1,5 @@
 import React from 'react';
 import { Post } from '../types';
-import { Link } from '../router';
 import ExternalLink from './ExternalLink';
 import Tag from './Tag';
 
@@ -12,11 +11,10 @@ interface RecordCardProps {
 
 const titleHover =
   'transition-[box-shadow] group-hover:[box-shadow:inset_0_-1px_0_var(--signal)]';
+const arrowClass = 'text-signal opacity-50 transition-opacity group-hover:opacity-100';
 
-/** Writing record. Links to the on-domain briefing with a quick link to Medium. */
+/** Writing record. Links directly to the external essay on Medium. */
 const RecordCard: React.FC<RecordCardProps> = ({ post, variant }) => {
-  const internalPath = `/writing/${post.id}/`;
-
   if (variant === 'compact') {
     const tagLine = post.tags.join(' · ');
     return (
@@ -26,9 +24,13 @@ const RecordCard: React.FC<RecordCardProps> = ({ post, variant }) => {
             {post.date}
           </span>
           <h3 className="order-3 m-0 w-full font-display text-[18px] font-normal leading-[1.3] text-primary sm:order-2 sm:w-auto sm:text-[19px]">
-            <Link to={internalPath} className={`text-primary ${titleHover}`}>
+            <ExternalLink
+              href={post.externalLink}
+              className={`text-primary ${titleHover}`}
+              arrowClassName={`text-[11px] ${arrowClass}`}
+            >
               {post.title}
-            </Link>
+            </ExternalLink>
           </h3>
           <span className="order-2 font-mono text-[10px] uppercase tracking-[0.1em] text-muted sm:order-3 sm:text-[10.5px]">
             {tagLine}
@@ -45,27 +47,19 @@ const RecordCard: React.FC<RecordCardProps> = ({ post, variant }) => {
       </span>
       <div className="max-w-reading">
         <h2 className="m-0 font-display text-[22px] font-normal leading-[1.3] text-primary">
-          <Link to={internalPath} className={`text-primary ${titleHover}`}>
+          <ExternalLink
+            href={post.externalLink}
+            className={`text-primary ${titleHover}`}
+            arrowClassName={`text-xs ${arrowClass}`}
+          >
             {post.title}
-          </Link>
+          </ExternalLink>
         </h2>
         <p className="mb-3 mt-2.5 text-[15px] leading-[1.6] text-muted">{post.summary}</p>
         <div className="flex flex-wrap gap-2">
           {post.tags.map((tag) => (
             <Tag key={tag}>{tag}</Tag>
           ))}
-        </div>
-        <div className="mt-3.5 flex flex-wrap gap-5 font-mono text-xs">
-          <Link to={internalPath} className="text-signal transition-colors hover:text-signalhover">
-            read briefing →
-          </Link>
-          <ExternalLink
-            href={post.externalLink}
-            className="text-muted transition-colors hover:text-primary"
-            arrowClassName="text-signal opacity-70"
-          >
-            full essay on medium
-          </ExternalLink>
         </div>
       </div>
     </article>

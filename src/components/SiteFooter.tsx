@@ -9,37 +9,37 @@ const SiteFooter: React.FC = () => (
       {/* Year rolls over automatically; evaluated once at render (SSR prerender
           and client agree within the same calendar year). */}
       <span>© {new Date().getFullYear()} hackwith.me</span>
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <ExternalLink
           href={AUTHOR_PROFILE.socials.github}
           arrow="none"
-          className="transition-colors hover:text-signal"
+          className="inline-flex min-h-[28px] items-center px-1 transition-colors hover:text-signal"
         >
           github
         </ExternalLink>
         <ExternalLink
           href={AUTHOR_PROFILE.socials.linkedin}
           arrow="none"
-          className="transition-colors hover:text-signal"
+          className="inline-flex min-h-[28px] items-center px-1 transition-colors hover:text-signal"
         >
           linkedin
         </ExternalLink>
         <ExternalLink
           href={AUTHOR_PROFILE.socials.x}
           arrow="none"
-          className="transition-colors hover:text-signal"
+          className="inline-flex min-h-[28px] min-w-[28px] items-center justify-center px-1 transition-colors hover:text-signal"
         >
           x
         </ExternalLink>
         <a
           href={`mailto:${AUTHOR_PROFILE.socials.email}`}
-          className="transition-colors hover:text-signal"
+          className="inline-flex min-h-[28px] items-center px-1 transition-colors hover:text-signal"
         >
           email
         </a>
         <a
           href="/.well-known/security.txt"
-          className="transition-colors hover:text-signal"
+          className="inline-flex min-h-[28px] items-center px-1 transition-colors hover:text-signal"
         >
           security.txt
         </a>

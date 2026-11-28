@@ -56,7 +56,7 @@ const Home: React.FC = () => {
           <div className="mt-5 font-mono text-xs text-muted sm:mt-6">
             <span className="text-signal">$</span> cat ./signal.txt
           </div>
-          <p className="mt-2.5 max-w-[34rem] text-[16px] leading-[1.62] text-primary/95 sm:text-[17px] sm:leading-[1.65]">
+          <p className="mt-2.5 max-w-[34rem] text-[16px] leading-[1.62] text-primary opacity-90 sm:text-[17px] sm:leading-[1.65]">
             {AUTHOR_PROFILE.bio}
           </p>
           <div className="mt-6 flex flex-col gap-2.5 font-mono text-[13px] sm:flex-row sm:flex-wrap sm:gap-3">
@@ -69,19 +69,19 @@ const Home: React.FC = () => {
             <div className="grid grid-cols-3 gap-2 sm:contents">
               <ExternalLink
                 href={AUTHOR_PROFILE.socials.linkedin}
-                className="whitespace-nowrap rounded-control border border-strong px-2 py-[13px] text-center text-[12px] text-primary/90 transition-colors hover:border-signal hover:text-signal sm:px-[18px] sm:py-2.5 sm:text-[13px]"
+                className="whitespace-nowrap rounded-control border border-strong px-2 py-[13px] text-center text-[12px] text-primary transition-colors hover:border-signal hover:text-signal sm:px-[18px] sm:py-2.5 sm:text-[13px]"
               >
                 linkedin
               </ExternalLink>
               <ExternalLink
                 href={AUTHOR_PROFILE.socials.github}
-                className="whitespace-nowrap rounded-control border border-strong px-2 py-[13px] text-center text-[12px] text-primary/90 transition-colors hover:border-signal hover:text-signal sm:px-[18px] sm:py-2.5 sm:text-[13px]"
+                className="whitespace-nowrap rounded-control border border-strong px-2 py-[13px] text-center text-[12px] text-primary transition-colors hover:border-signal hover:text-signal sm:px-[18px] sm:py-2.5 sm:text-[13px]"
               >
                 github
               </ExternalLink>
               <a
                 href={`mailto:${AUTHOR_PROFILE.socials.email}`}
-                className="whitespace-nowrap rounded-control border border-strong px-2 py-[13px] text-center text-[12px] text-primary/90 transition-colors hover:border-signal hover:text-signal sm:px-[18px] sm:py-2.5 sm:text-[13px]"
+                className="whitespace-nowrap rounded-control border border-strong px-2 py-[13px] text-center text-[12px] text-primary transition-colors hover:border-signal hover:text-signal sm:px-[18px] sm:py-2.5 sm:text-[13px]"
               >
                 email
               </a>
@@ -92,9 +92,12 @@ const Home: React.FC = () => {
           </div>
         </TerminalPanel>
 
-        <aside className="cut flex h-full flex-col border border-subtle bg-surface">
+        <aside aria-labelledby="evidence-heading" className="cut flex h-full flex-col border border-subtle bg-surface">
           <div className="flex justify-between border-b border-subtle px-4 py-3 font-mono text-[10.5px] uppercase tracking-[0.14em] text-muted sm:px-5 sm:text-[11px]">
-            <h2 className="m-0 font-mono text-[10.5px] font-normal uppercase tracking-[0.14em] text-muted sm:text-[11px]">
+            <h2
+              id="evidence-heading"
+              className="m-0 font-mono text-[10.5px] font-normal uppercase tracking-[0.14em] text-muted sm:text-[11px]"
+            >
               <span className="text-signal">//</span> Evidence
             </h2>
             <span>ledger · {String(EVIDENCE_METRICS.length).padStart(2, '0')}</span>
