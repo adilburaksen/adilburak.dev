@@ -40,7 +40,7 @@ jobs:
             exit 0
           fi
 
-          git config user.name  "hackwith-bot"
+          git config user.name  "adilburak-bot"
           git config user.email "actions@users.noreply.github.com"
 
           git checkout -B "$BRANCH"

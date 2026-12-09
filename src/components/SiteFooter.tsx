@@ -1,5 +1,5 @@
 import React from 'react';
-import { AUTHOR_PROFILE } from '../constants';
+import { AUTHOR_FULL_NAME, AUTHOR_PROFILE } from '../constants';
 import { SHELL_X } from '../styles';
 import ExternalLink from './ExternalLink';
 
@@ -8,7 +8,7 @@ const SiteFooter: React.FC = () => (
     <div className="mt-16 flex flex-col gap-4 border-t border-subtle pb-9 pt-[22px] font-mono text-xs text-muted sm:mt-20 sm:flex-row sm:items-center sm:justify-between sm:pb-11">
       {/* Year rolls over automatically; evaluated once at render (SSR prerender
           and client agree within the same calendar year). */}
-      <span>© {new Date().getFullYear()} hackwith.me</span>
+      <span>© {new Date().getFullYear()} {AUTHOR_FULL_NAME}</span>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <ExternalLink
           href={AUTHOR_PROFILE.socials.github}

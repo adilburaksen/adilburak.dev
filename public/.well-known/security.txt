@@ -2,4 +2,4 @@ Contact: mailto:adilburaksen@proton.me
 Contact: https://www.linkedin.com/in/adilburaksen/
 Expires: 2027-09-13T00:00:00.000Z
 Preferred-Languages: en, tr
-Canonical: https://hackwith.me/.well-known/security.txt
+Canonical: https://adilburak.dev/.well-known/security.txt

@@ -1,7 +1,7 @@
 import { normalizePath, NOT_FOUND_PATH } from './router';
 import { ACKNOWLEDGMENTS } from './constants';
 
-export const SITE_ORIGIN = 'https://hackwith.me';
+export const SITE_ORIGIN = 'https://adilburak.dev';
 
 export interface RouteMeta {
   title: string;
@@ -45,14 +45,14 @@ const DEFS: Record<string, { title: string; description: string; index?: boolean
   '/netrunner/': {
     title: `Netrunner mode — ${NAME_SUFFIX}`,
     description:
-      'An interactive, explorable version of hackwith.me. Breach logs, data shards, a dossier and a CV behind a layer of ICE.',
+      'An interactive, explorable version of adilburak.dev. Breach logs, data shards, a dossier and a CV behind a layer of ICE.',
     index: false,
   },
 };
 
 const NOT_FOUND_META = {
-  title: `404 — Page not found · hackwith.me`,
-  description: 'The requested page could not be found on hackwith.me.',
+  title: `404 — Page not found · Adil Burak Şen`,
+  description: 'The requested page could not be found on adilburak.dev.',
   index: false,
 };
 

@@ -1,16 +1,16 @@
-# hackwith.me
+# adilburak.dev
 
-[![Live](https://img.shields.io/badge/live-hackwith.me-brightgreen)](https://hackwith.me)
+[![Live](https://img.shields.io/badge/live-adilburak.dev-brightgreen)](https://adilburak.dev)
 [![License](https://img.shields.io/badge/license-All%20Rights%20Reserved-red)](LICENSE)
 
-> A minimalist, terminal-inspired personal site for **Adil Burak a.k.a. 0racLe**
+> A minimalist, terminal-inspired personal site for **Adil Burak Şen a.k.a. 0racLe**
 > Application Security & Red Team Engineer
 
-![Preview](https://hackwith.me/og-image.png)
+![Preview](https://adilburak.dev/og-image.png)
 
 ## Live
 
-**[https://hackwith.me](https://hackwith.me)**
+**[https://adilburak.dev](https://adilburak.dev)**
 
 ## Features
 
@@ -40,7 +40,7 @@
 ## Project Structure
 
 ```
-hackwith.me/
+adilburak.dev/
 ├── .github/workflows/
 │   └── sync-writing.yml    # Daily: pull new Medium posts, open a PR
 ├── public/
@@ -82,8 +82,8 @@ hackwith.me/
 
 ```bash
 # Clone the repository
-git clone https://github.com/adilburaksen/hackwithme.git
-cd hackwithme
+git clone https://github.com/adilburaksen/adilburak.dev.git
+cd adilburak.dev
 
 # Install dependencies
 npm install
@@ -126,14 +126,20 @@ the derived tags/summary always get a human pass.
 
 ## Deployment
 
-Hosted on **Netlify** with the custom domain `hackwith.me`. On push to `main`,
-Netlify runs `npm run build` and deploys `dist/`. SPA routing and a real 404
-status are configured in `public/_redirects`; security and caching headers in
+Hosted on **Netlify** as the site `adilburak` (default URL
+[`https://adilburak.netlify.app`](https://adilburak.netlify.app)) with the
+primary custom domain `adilburak.dev`. On push to `main`, Netlify runs
+`npm run build` and deploys `dist/`. SPA routing and a real 404 status are
+configured in `public/_redirects`; security and caching headers in
 `public/_headers`.
+
+`public/_redirects` also forces a 301 from the other attached hosts to the same
+path on `https://adilburak.dev`. Publish that only after `adilburak.dev` is the
+primary domain in Netlify and its DNS resolves.
 
 ## License
 
-© 2026 Adil Burak. All Rights Reserved.
+© 2026 Adil Burak Şen. All Rights Reserved.
 
 ---
 

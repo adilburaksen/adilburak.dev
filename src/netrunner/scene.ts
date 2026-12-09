@@ -79,7 +79,7 @@ export const AMBIENT_LOOP_SECONDS = 39;
 
 export const BOOT_LINES = [
   'oracle-linkd 4.12 // neural handshake',
-  'resolving hackwith.me ............ ok',
+  'resolving adilburak.dev .......... ok',
   'mounting deck: adil_burak_sen .... ok',
   'scanning room: 5 nodes, 1 ICE layer',
   'audio channel ..................... ready',

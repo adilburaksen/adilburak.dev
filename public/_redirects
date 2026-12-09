@@ -1,3 +1,13 @@
+# Cross-domain canonical redirects. The trailing ! forces the redirect even
+# when the same path exists on this deploy. These hosts must be attached to
+# the Netlify site. Do not publish this until adilburak.dev is the primary
+# domain and its DNS resolves — otherwise the old hosts send visitors to a
+# name that does not resolve yet.
+https://adilburak.com/*      https://adilburak.dev/:splat  301!
+https://www.adilburak.com/*  https://adilburak.dev/:splat  301!
+https://hackwith.me/*        https://adilburak.dev/:splat  301!
+https://www.hackwith.me/*    https://adilburak.dev/:splat  301!
+
 # Every route is prerendered to its own static document at build time
 # (scripts/prerender.mjs): /about/index.html, /writing/index.html, etc.
 # Netlify serves those for /about and /about/ automatically, so no rewrites are
