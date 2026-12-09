@@ -1,23 +1,23 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://hackwith.me/</loc>
+    <loc>https://adilburak.dev/</loc>
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://hackwith.me/about/</loc>
+    <loc>https://adilburak.dev/about/</loc>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://hackwith.me/writing/</loc>
+    <loc>https://adilburak.dev/writing/</loc>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://hackwith.me/projects/</loc>
+    <loc>https://adilburak.dev/projects/</loc>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://hackwith.me/disclosures/</loc>
+    <loc>https://adilburak.dev/disclosures/</loc>
     <priority>0.8</priority>
   </url>
 </urlset>

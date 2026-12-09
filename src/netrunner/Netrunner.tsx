@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from '../router';
+import { SITE_TITLE } from '../constants';
 import ConsentBanner from '../components/ConsentBanner';
 import { BOOT_LINES, INTRO_LINE, NodeId, SCENE_NODES, VoiceId, asset } from './scene';
 import { NetrunnerAudio } from './audio';
@@ -263,7 +264,7 @@ const Netrunner: React.FC = () => {
       {/* HUD */}
       <header className="nr-hud">
         <div className="nr-hud-left">
-          <span className="nr-brand">hackwith.me</span>
+          <span className="nr-brand">{SITE_TITLE}</span>
           <span className="nr-hud-sep">//</span>
           <span className="nr-hud-mode">netrunner</span>
           <span className="nr-signal" aria-hidden="true">
@@ -407,7 +408,7 @@ const Netrunner: React.FC = () => {
               ))}
             </ol>
             <p className="nr-boot-note">
-              An interactive version of hackwith.me. Explore the room; every object opens part of the
+              An interactive version of {SITE_TITLE}. Explore the room; every object opens part of the
               profile. Headphones recommended.
             </p>
             <div className="nr-boot-actions">

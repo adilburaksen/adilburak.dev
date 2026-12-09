@@ -100,7 +100,7 @@ function deriveSummary(block) {
 
 async function fetchFeed(url) {
   const res = await fetch(url, {
-    headers: { 'User-Agent': 'hackwith.me-writing-sync/1.0 (+https://hackwith.me)' },
+    headers: { 'User-Agent': 'adilburak.dev-writing-sync/1.0 (+https://adilburak.dev)' },
   });
   if (!res.ok) throw new Error(`feed fetch failed: HTTP ${res.status}`);
   return res.text();

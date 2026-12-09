@@ -1,7 +1,7 @@
 import { Post, Project, PublishedCVE, Acknowledgment, ExperienceEntry, EvidenceMetric } from './types';
 import writingData from './data/writing.json';
 
-export const SITE_TITLE = 'hackwith.me';
+export const SITE_TITLE = 'adilburak';
 export const AUTHOR_FULL_NAME = 'Adil Burak Şen';
 export const AUTHOR_ALIAS = '0racLe';
 export const AUTHOR_NAME = `${AUTHOR_FULL_NAME} a.k.a. ${AUTHOR_ALIAS}`;
@@ -25,7 +25,7 @@ export const AUTHOR_PROFILE = {
     linkedin: 'https://www.linkedin.com/in/adilburaksen/',
     github: 'https://github.com/adilburaksen',
     x: 'https://x.com/adilburaksen',
-    website: 'https://hackwith.me/',
+    website: 'https://adilburak.dev/',
     email: 'adilburaksen@proton.me',
   },
   experience: [
@@ -165,11 +165,11 @@ export const PROJECTS: Project[] = [
     ],
   },
   {
-    id: 'hackwith-me',
-    name: 'hackwith.me & Netrunner Mode',
+    id: 'adilburak-dev',
+    name: 'adilburak.dev & Netrunner Mode',
     description:
       'Open-source security portfolio engineered with React, TypeScript, Vite static SSR prerendering, strict zero-inline-style CSP, automated Medium RSS sync, and an interactive cyberpunk Netrunner deck with an ICE-breaker mini-game.',
-    link: 'https://github.com/adilburaksen/hackwithme',
+    link: 'https://github.com/adilburaksen/adilburak.dev',
     internalLink: '/netrunner/',
     internalLabel: 'launch netrunner',
     year: '2026',
