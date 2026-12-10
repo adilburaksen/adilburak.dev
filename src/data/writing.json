@@ -1,5 +1,18 @@
 [
   {
+    "id": "the-apps-own-identity-is-not-a-permission-check",
+    "title": "The app's own identity is not a permission check",
+    "date": "2026-12-10",
+    "summary": "When a plugin acts with its service account, \"the caller was allowed to ask\" quietly becomes \"the app was allowed to do it\".",
+    "tags": [
+      "Authorization",
+      "Confused Deputy",
+      "AppSec",
+      "Bug Bounty"
+    ],
+    "externalLink": "https://medium.com/@adilburaksen/the-apps-own-identity-is-not-a-permission-check-a671236ebbd6"
+  },
+  {
     "id": "a-schema-value-is-not-a-source-literal",
     "title": "A schema value is not a source literal",
     "date": "2026-11-27",
