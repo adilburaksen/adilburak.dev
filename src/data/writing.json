@@ -1,5 +1,17 @@
 [
   {
+    "id": "a-new-endpoint-is-not-a-new-bug",
+    "title": "A new endpoint is not a new bug",
+    "date": "2026-12-13",
+    "summary": "Why 16 of my 17 recent N/As were duplicates of an existing root cause, and the pre-submit check that catches them.",
+    "tags": [
+      "Bug Bounty",
+      "AppSec",
+      "Web Security"
+    ],
+    "externalLink": "https://medium.com/@adilburaksen/a-new-endpoint-is-not-a-new-bug-ea891a252421"
+  },
+  {
     "id": "the-apps-own-identity-is-not-a-permission-check",
     "title": "The app's own identity is not a permission check",
     "date": "2026-12-10",
