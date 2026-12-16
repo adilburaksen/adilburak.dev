@@ -1,15 +1,15 @@
-import React from 'react';
+import { LockKeyhole } from 'lucide-react';
+import type { Project } from '../types';
 
-interface StatusProps {
-  children: React.ReactNode;
+export default function Status({ children }: { children: Project['status'] }) {
+  return (
+    <span className="project-status eyebrow">
+      {children === 'Private' ? (
+        <LockKeyhole size={13} aria-hidden="true" />
+      ) : (
+        <span aria-hidden="true" className={children === 'Active' ? 'bg-signal' : 'bg-muted'} />
+      )}
+      {children}
+    </span>
+  );
 }
-
-/** Chip with a signal dot — the label text still carries the state. */
-const Status: React.FC<StatusProps> = ({ children }) => (
-  <span className="inline-flex items-center gap-1.5 rounded-chip border border-subtle px-2 py-[3px] font-mono text-[10px] tracking-[0.1em] uppercase text-primary">
-    <span className="h-1.5 w-1.5 rounded-full bg-signal" aria-hidden="true" />
-    {children}
-  </span>
-);
-
-export default Status;

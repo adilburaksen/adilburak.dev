@@ -1,434 +1,282 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  ArrowLeft, ArrowRight, ChevronRight, ContactRound, DoorOpen, Headphones,
+  Layers, LockKeyhole, LockKeyholeOpen, MapPin, Monitor, Volume2, VolumeX, X,
+} from 'lucide-react';
 import { Link } from '../router';
-import { SITE_TITLE } from '../constants';
+import { AUTHOR_ALIAS } from '../constants';
 import ConsentBanner from '../components/ConsentBanner';
-import { BOOT_LINES, INTRO_LINE, NodeId, SCENE_NODES, VoiceId, asset } from './scene';
+import SiteBrand from '../components/SiteBrand';
+import { INTRO_LINE, NodeId, SCENE_NODES, VoiceId, asset } from './scene';
 import { NetrunnerAudio } from './audio';
 import { BreachLogs, Contact, CvDecrypted, DataShards, Dossier } from './panels';
 import IceBreaker from './IceBreaker';
 import './netrunner.css';
 
-type Phase = 'boot' | 'live';
-
 const VAULT_KEY = 'nr-vault';
 const AUDIO_KEY = 'nr-audio';
+type Vault = 'locked' | 'cracked' | 'skipped';
+const icons = { terminals: Monitor, shards: Layers, dossier: ContactRound, vault: LockKeyhole, door: DoorOpen };
+const localTime = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'Europe/Istanbul', hour: '2-digit', minute: '2-digit', second: '2-digit',
+});
 
-const prefersReducedMotion = () =>
-  typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+function IstanbulTime() {
+  const [time, setTime] = useState('');
+  useEffect(() => {
+    const update = () => setTime(localTime.format(new Date()));
+    update();
+    const interval = window.setInterval(update, 1000);
+    return () => window.clearInterval(interval);
+  }, []);
+  return <span className="nr-time"><MapPin size={15} aria-hidden="true"/> Istanbul, TR <time>{time}</time></span>;
+}
 
-const storage = {
-  get(k: string) {
-    try {
-      return window.sessionStorage.getItem(k);
-    } catch {
-      return null;
-    }
-  },
-  set(k: string, v: string) {
-    try {
-      window.sessionStorage.setItem(k, v);
-    } catch {
-      /* ignore */
-    }
-  },
-};
+function save(key: string, value: string) {
+  try { sessionStorage.setItem(key, value); } catch { /* Optional preferences. */ }
+}
 
-/** Netrunner mode: an explorable room. Each object opens a part of the site. */
-const Netrunner: React.FC = () => {
-  const [phase, setPhase] = useState<Phase>('boot');
-  const [bootStep, setBootStep] = useState(0);
-  const [audioOn, setAudioOn] = useState(false);
+export default function Netrunner() {
+  const [live, setLive] = useState(false);
+  const [sound, setSound] = useState(true);
   const [active, setActive] = useState<NodeId | null>(null);
-  const [vault, setVault] = useState<'locked' | 'cracked' | 'skipped'>('locked');
-  const [sub, setSub] = useState<{ text: string; n: number } | null>(null);
-  const [typed, setTyped] = useState('');
-
+  const [vault, setVault] = useState<Vault>('locked');
+  const [caption, setCaption] = useState('');
+  const [soundError, setSoundError] = useState(false);
   const audio = useRef<NetrunnerAudio | null>(null);
   const subTimer = useRef<number>();
-  const lastHover = useRef(0);
-  const panelHeading = useRef<HTMLHeadingElement>(null);
-  const returnFocus = useRef<HTMLElement | null>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const entry = useRef<HTMLButtonElement>(null);
+  const previousFocus = useRef<HTMLElement | null>(null);
 
-  /* ── lifecycle ─────────────────────────────────────────────── */
   useEffect(() => {
-    const v = storage.get(VAULT_KEY);
-    if (v === 'cracked' || v === 'skipped') setVault(v);
-    document.documentElement.classList.add('nr-page');
+    try {
+      const v = sessionStorage.getItem(VAULT_KEY);
+      if (v === 'cracked' || v === 'skipped') setVault(v);
+      setSound(sessionStorage.getItem(AUDIO_KEY) !== 'off');
+    } catch { /* Leave defaults when storage is unavailable. */ }
     return () => {
-      document.documentElement.classList.remove('nr-page');
       audio.current?.close();
       audio.current = null;
       window.clearTimeout(subTimer.current);
     };
   }, []);
 
-  // Boot log reveal.
-  useEffect(() => {
-    if (phase !== 'boot') return;
-    if (prefersReducedMotion()) {
-      setBootStep(BOOT_LINES.length);
-      return;
-    }
-    if (bootStep >= BOOT_LINES.length) return;
-    const t = window.setTimeout(() => setBootStep((s) => s + 1), bootStep === 0 ? 250 : 320);
-    return () => window.clearTimeout(t);
-  }, [phase, bootStep]);
-
-  // Subtitle typewriter.
-  useEffect(() => {
-    if (!sub) {
-      setTyped('');
-      return;
-    }
-    if (prefersReducedMotion()) {
-      setTyped(sub.text);
-      return;
-    }
-    let i = 0;
-    setTyped('');
-    const id = window.setInterval(() => {
-      i += 2;
-      setTyped(sub.text.slice(0, i));
-      if (i >= sub.text.length) window.clearInterval(id);
-    }, 38);
-    return () => window.clearInterval(id);
-  }, [sub]);
-
-  /* ── audio helpers ─────────────────────────────────────────── */
-  const ensureAudio = useCallback(() => {
-    if (!audio.current) {
-      try {
+  // Never start an audio context until the visitor enters the room with sound.
+  function enableAudio() {
+    try {
+      if (!audio.current) {
         audio.current = new NetrunnerAudio();
         audio.current.preloadVoices();
-      } catch {
-        audio.current = null;
       }
+      const player = audio.current;
+      player.resume();
+      player.confirm();
+      setSoundError(false);
+      void player.startMusic().catch(() => {
+        if (player === audio.current) setSoundError(true);
+      });
+    } catch {
+      setSound(false);
+      setSoundError(true);
     }
-    audio.current?.resume();
-    return audio.current;
-  }, []);
+  }
 
-  const speak = useCallback(
-    (id: VoiceId, text: string, withAudio: boolean) => {
-      window.clearTimeout(subTimer.current);
-      setSub((prev) => ({ text, n: (prev?.n ?? 0) + 1 }));
-      const clearLater = (ms: number) => {
-        subTimer.current = window.setTimeout(() => setSub(null), ms);
-      };
-      const a = withAudio ? audio.current : null;
-      if (a) {
-        void a.playVoice(id).then(() => clearLater(1800));
-      } else {
-        clearLater(2400 + text.length * 45);
-      }
-    },
-    []
-  );
+  const speak = useCallback((id: VoiceId, text: string) => {
+    window.clearTimeout(subTimer.current);
+    setCaption(text);
+    subTimer.current = window.setTimeout(() => setCaption(''), 2800 + text.length * 55);
+    if (sound) void audio.current?.playVoice(id);
+  }, [sound]);
 
-  const jackIn = (withAudio: boolean) => {
-    setPhase('live');
-    setAudioOn(withAudio);
-    storage.set(AUDIO_KEY, withAudio ? 'on' : 'off');
-    if (withAudio) {
-      const a = ensureAudio();
-      if (a) {
-        a.confirm();
-        void a.startMusic();
-      }
-    }
-    window.setTimeout(() => speak('intro', INTRO_LINE, withAudio), 500);
-  };
+  function enterRoom() {
+    if (sound) enableAudio();
+    setLive(true);
+    speak('intro', INTRO_LINE);
+  }
 
-  const toggleAudio = () => {
-    if (audioOn) {
+  const toggleSound = useCallback(() => {
+    save(AUDIO_KEY, sound ? 'off' : 'on');
+    setSound(!sound);
+    if (!live) return;
+    if (sound) {
       audio.current?.stopMusic();
       audio.current?.stopVoice();
-      setAudioOn(false);
-      storage.set(AUDIO_KEY, 'off');
     } else {
-      const a = ensureAudio();
-      if (!a) return;
-      a.confirm();
-      void a.startMusic();
-      setAudioOn(true);
-      storage.set(AUDIO_KEY, 'on');
+      enableAudio();
     }
-  };
+  }, [live, sound]);
 
-  /* ── nodes ─────────────────────────────────────────────────── */
-  const openNode = useCallback(
-    (id: NodeId, from?: HTMLElement | null) => {
-      const node = SCENE_NODES.find((n) => n.id === id);
-      if (!node) return;
-      returnFocus.current = from ?? (document.activeElement as HTMLElement | null);
-      setActive(id);
-      if (audioOn) audio.current?.glitch(0.16);
-      speak(id, node.line, audioOn);
-    },
-    [audioOn, speak]
-  );
+  const openNode = useCallback((id: NodeId) => {
+    const node = SCENE_NODES.find(n => n.id === id);
+    if (!node || active === id) return;
+    if (!active) previousFocus.current = document.activeElement as HTMLElement;
+    setActive(id);
+    if (sound) audio.current?.glitch(.16);
+    speak(id, node.line);
+  }, [active, sound, speak]);
 
   const closePanel = useCallback(() => {
+    audio.current?.stopVoice();
+    dialog.current?.close();
     setActive(null);
-    const el = returnFocus.current;
-    if (el && document.contains(el)) el.focus();
+    setCaption('');
+    previousFocus.current?.focus({ preventScroll: true });
   }, []);
 
   useEffect(() => {
-    if (active) panelHeading.current?.focus();
-  }, [active]);
+    if (live) entry.current?.focus({ preventScroll: true });
+  }, [live]);
 
-  const onHover = () => {
-    if (!audioOn) return;
-    const now = performance.now();
-    if (now - lastHover.current < 90) return;
-    lastHover.current = now;
-    audio.current?.hover();
-  };
-
-  // Keyboard: 1–5 open nodes, Esc closes, M toggles audio.
   useEffect(() => {
-    if (phase !== 'live') return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.metaKey || e.ctrlKey || e.altKey) return;
-      const t = e.target as HTMLElement | null;
-      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return;
-      if (e.key === 'Escape' && active) {
-        e.preventDefault();
-        closePanel();
-        return;
-      }
-      const n = Number(e.key);
-      if (n >= 1 && n <= SCENE_NODES.length && !(active === 'vault' && vault === 'locked')) {
-        openNode(SCENE_NODES[n - 1].id);
-      }
+    if (!active) return;
+    if (!dialog.current?.open) dialog.current?.showModal();
+    heading.current?.focus({ preventScroll: true });
+  }, [active, vault]);
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.metaKey || event.ctrlKey || event.altKey || event.repeat) return;
+      if (event.key.toLowerCase() === 'm') toggleSound();
+      if (!live || (active === 'vault' && vault === 'locked')) return;
+      const node = SCENE_NODES[Number(event.key) - 1];
+      if (node) openNode(node.id);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [phase, active, vault, openNode, closePanel]);
+  }, [live, active, vault, openNode, toggleSound]);
 
-  const onVault = (how: 'cracked' | 'skipped') => {
+  function unlock(how: Exclude<Vault, 'locked'>) {
     setVault(how);
-    storage.set(VAULT_KEY, how);
-    if (audioOn) audio.current?.glitch(0.3);
-  };
+    save(VAULT_KEY, how);
+    if (sound) audio.current?.glitch(.3);
+  }
 
-  const activeNode = SCENE_NODES.find((n) => n.id === active) ?? null;
-
-  const panelBody = () => {
+  function panelBody() {
     switch (active) {
-      case 'terminals':
-        return <BreachLogs />;
-      case 'shards':
-        return <DataShards />;
-      case 'dossier':
-        return <Dossier />;
-      case 'door':
-        return <Contact />;
-      case 'vault':
-        return vault === 'locked' ? (
-          <IceBreaker
-            onCracked={onVault}
-            sfx={
-              audioOn && audio.current
-                ? {
-                    confirm: () => audio.current?.confirm(),
-                    deny: () => audio.current?.deny(),
-                    glitch: () => audio.current?.glitch(),
-                  }
-                : undefined
-            }
-          />
-        ) : (
-          <>
-            <div className="nr-decrypt-banner">
-              {vault === 'cracked' ? 'ICE down // CV decrypted' : 'ICE bypassed // read-only copy'}
-            </div>
-            <CvDecrypted />
-          </>
-        );
-      default:
-        return null;
+      case 'terminals': return <BreachLogs />;
+      case 'shards': return <DataShards />;
+      case 'dossier': return <Dossier />;
+      case 'door': return <Contact />;
+      case 'vault': return vault === 'locked' ? (
+        <IceBreaker onCracked={unlock} sfx={sound ? {
+          confirm: () => audio.current?.confirm(),
+          deny: () => audio.current?.deny(),
+          glitch: () => audio.current?.glitch(),
+        } : undefined}/>
+      ) : (
+        <>
+          <div className="nr-decrypt-banner">
+            {vault === 'cracked' ? 'ICE cleared • CV unlocked' : 'Read-only CV'}
+          </div>
+          <CvDecrypted />
+          <button type="button" className="nr-btn" onClick={() => {
+            setVault('locked');
+            save(VAULT_KEY, 'locked');
+          }}>Play ICE again</button>
+        </>
+      );
     }
-  };
+  }
 
-  /* ── render ────────────────────────────────────────────────── */
+  const current = SCENE_NODES.find(n => n.id === active);
+  const soundControl = (
+    <button type="button" className="nr-btn nr-sound" onClick={toggleSound} aria-pressed={sound}
+      title="Toggle sound (M)" aria-label="Sound" aria-keyshortcuts="M">
+      {sound ? <Volume2 size={18}/> : <VolumeX size={18}/>}
+      <span>Sound {sound ? 'on' : 'off'}</span>
+    </button>
+  );
+
   return (
-    <div className={`nr-root ${phase === 'live' ? 'is-live' : 'is-boot'} ${active ? 'has-panel' : ''}`}>
-      <link
-        rel="stylesheet"
-        href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&display=swap"
-      />
-      <img className="nr-backdrop" src={asset('scene-1280.webp')} alt="" aria-hidden="true" />
-
-      {/* HUD */}
+    <div className={`nr-root ${live ? 'is-live' : 'is-boot'}`}>
       <header className="nr-hud">
-        <div className="nr-hud-left">
-          <span className="nr-brand">{SITE_TITLE}</span>
-          <span className="nr-hud-sep">//</span>
-          <span className="nr-hud-mode">netrunner</span>
-          <span className="nr-signal" aria-hidden="true">
-            <i />
-            <i />
-            <i />
-            <i />
-          </span>
-        </div>
-        <div className="nr-hud-right">
-          {phase === 'live' && (
-            <button
-              type="button"
-              className={`nr-btn nr-btn--sm ${audioOn ? 'is-on' : ''}`}
-              onClick={toggleAudio}
-              aria-pressed={audioOn}
-            >
-              <span aria-hidden="true">♪</span> <span className="nr-hide-sm">audio:</span> {audioOn ? 'on' : 'off'}
-            </button>
-          )}
-          <Link to="/" className="nr-btn nr-btn--sm">
-            ↩ normal<span className="nr-hide-sm">&nbsp;mode</span>
-          </Link>
+        <SiteBrand className="nr-brand" />
+        {live && <span className="nr-mode">Netrunner</span>}
+        <div className="nr-hud-actions">
+          {live && soundControl}
+          <Link to="/" className="nr-btn nr-exit"><ArrowLeft size={17}/> Back to site</Link>
         </div>
       </header>
-
-      <main id="main" className="nr-main">
-        <h1 className="sr-only">Adil Burak Şen (0racLe) — Netrunner mode</h1>
+      <main id="main" tabIndex={-1} className="nr-main">
         <div className="nr-stage">
-          <img
-            className="nr-scene"
-            src={asset('scene.webp')}
-            srcSet={`${asset('scene-1280.webp')} 1280w, ${asset('scene.webp')} 2048w`}
-            sizes="100vw"
-            width={2048}
-            height={1152}
-            alt="A netrunner's room at night: desk terminals, a rack of data shards and a holo display on the rain-streaked window, a locked cabinet, a door, and an audio panel on the wall."
-          />
-          <div className="nr-rain" aria-hidden="true" />
-          <div className="nr-scan" aria-hidden="true" />
-          <div className="nr-vignette" aria-hidden="true" />
-
-          {phase === 'live' &&
-            SCENE_NODES.map((n) => (
-              <button
-                key={n.id}
-                type="button"
-                className={`nr-hs nr-hs--${n.id} ${active === n.id ? 'is-active' : ''}`}
-                onClick={(e) => openNode(n.id, e.currentTarget)}
-                onMouseEnter={onHover}
-                onFocus={onHover}
-                aria-label={`${n.index} ${n.label} — ${n.object}`}
-              >
-                <span className="nr-hs-label" aria-hidden="true">
-                  <b>{n.index}</b> {n.label}
-                </span>
-                <span className="nr-hs-c nr-hs-c--tl" aria-hidden="true" />
-                <span className="nr-hs-c nr-hs-c--br" aria-hidden="true" />
-              </button>
-            ))}
-          {phase === 'live' && (
-            <button
-              type="button"
-              className={`nr-hs nr-hs--jack ${audioOn ? 'is-on' : ''}`}
-              onClick={toggleAudio}
-              onMouseEnter={onHover}
-              aria-label={audioOn ? 'Audio panel — turn sound off' : 'Audio panel — turn sound on'}
-            >
-              <span className="nr-hs-label" aria-hidden="true">
-                <b>♪</b> {audioOn ? 'audio on' : 'audio off'}
-              </span>
-              <span className="nr-hs-c nr-hs-c--tl" aria-hidden="true" />
-              <span className="nr-hs-c nr-hs-c--br" aria-hidden="true" />
+          <img className="nr-scene" src={asset('istanbul.webp')} width="1672" height="941"
+            alt="A neon-lit room overlooking the Bosphorus at night, with desk monitors, glowing cartridges, a hologram, a safe and a door." />
+          <div className="nr-rain" aria-hidden="true"/>
+          {live && SCENE_NODES.map(n => (
+            <button key={n.id} type="button" className={`nr-hotspot nr-at-${n.id}`}
+              onClick={() => openNode(n.id)} aria-haspopup="dialog"
+              aria-label={`${n.object} — ${n.label}`} aria-keyshortcuts={String(Number(n.index))}
+              ref={n.index === '01' ? entry : undefined}
+              onMouseEnter={() => sound && audio.current?.hover()}>
+              <span className="nr-beacon"><span>{n.index}</span><span>{n.label}</span></span>
             </button>
-          )}
-
-          {sub && (
-            <div className="nr-sub" role="status" aria-live="polite">
-              <span className="nr-sub-who">0racLe ›</span> <span className="sr-only">{sub.text}</span>
-              <span aria-hidden="true">
-                {typed}
-                <span className="nr-caret">▍</span>
-              </span>
-            </div>
-          )}
+          ))}
         </div>
-
-        {phase === 'live' && (
-          <nav className="nr-nodes" aria-label="Room nodes">
-            {SCENE_NODES.map((n) => (
-              <button
-                key={n.id}
-                type="button"
-                className={`nr-node ${active === n.id ? 'is-active' : ''}`}
-                onClick={(e) => openNode(n.id, e.currentTarget)}
-                onMouseEnter={onHover}
-              >
-                <b>{n.index}</b>
-                <span>{n.label}</span>
-              </button>
-            ))}
-            <span className="nr-keys" aria-hidden="true">
-              keys 1–5 · esc
-            </span>
-          </nav>
+        {!live ? (
+          <section className="nr-intro">
+            <div className="nr-kicker"><i aria-hidden="true"/>{AUTHOR_ALIAS} &nbsp; / &nbsp; Interactive portfolio</div>
+            <h1>Netrunner</h1>
+            <p>Step into my workspace above the Bosphorus. Explore five objects to find my research, projects, and CV.</p>
+            <div className="nr-intro-controls">
+              <button type="button" className="nr-btn nr-btn--primary" onClick={enterRoom}>Enter room <ArrowRight size={20}/></button>
+              {soundControl}
+            </div>
+            <div className="nr-tip"><Headphones size={15} aria-hidden="true"/> Headphones recommended</div>
+          </section>
+        ) : (
+          <>
+            <h1 className="sr-only">Netrunner room</h1>
+            <div role="status" className="nr-sub">
+              {!active && caption ? <p><b>{AUTHOR_ALIAS}</b> {caption}</p> :
+                <span>Choose an object to explore the room.</span>}
+            </div>
+            <nav className="nr-nodes" aria-label="Room menu">
+              {SCENE_NODES.map(n => {
+                const Icon = n.id === 'vault' && vault !== 'locked' ? LockKeyholeOpen : icons[n.id];
+                return (
+                  <button type="button" key={n.id} className="nr-node" onClick={() => openNode(n.id)}
+                    aria-haspopup="dialog" aria-keyshortcuts={String(Number(n.index))}
+                    onMouseEnter={() => sound && audio.current?.hover()}>
+                    <span className="nr-number">{n.index}</span>
+                    <Icon size={19} aria-hidden="true"/>{n.label}
+                    <ChevronRight size={16} className="nr-forward" aria-hidden="true"/>
+                  </button>
+                );
+              })}
+            </nav>
+          </>
         )}
+        {soundError && <p className="nr-warning" role="status">Audio unavailable. Captions are on.</p>}
       </main>
+      <footer className="nr-footer">
+        <IstanbulTime/>
+        {live && <span className="nr-hints">1–5 Open &nbsp; / &nbsp; M Sound &nbsp; / &nbsp; Esc Close</span>}
+        <ConsentBanner compact/>
+      </footer>
 
-      {/* Panel */}
-      {activeNode && (
-        <aside className="nr-panel" role="dialog" aria-modal="false" aria-labelledby="nr-panel-title">
-          <div className="nr-panel-head">
-            <div>
-              <div className="nr-panel-kicker">
-                node {activeNode.index} // {activeNode.object}
+      {current && (
+        <dialog className="nr-panel" ref={dialog} aria-labelledby="nr-panel-title"
+          onCancel={e => { e.preventDefault(); closePanel(); }}
+          onClick={e => { if (e.target === e.currentTarget) closePanel(); }}>
+          <div className="nr-panel-inner">
+            <header className="nr-panel-head">
+              <div>
+                <div className="nr-panel-kicker">{current.index} &nbsp; / &nbsp; {current.object}</div>
+                <h2 id="nr-panel-title" ref={heading} tabIndex={-1}>{current.label}</h2>
               </div>
-              <h2 id="nr-panel-title" ref={panelHeading} tabIndex={-1} className="nr-panel-title">
-                {activeNode.label}
-              </h2>
+              <button type="button" className="nr-btn" onClick={closePanel} aria-label="Close panel" title="Close (Esc)"><X size={20}/></button>
+            </header>
+            <div className="nr-panel-body" key={current.id + vault}>
+              {(current.id !== 'vault' || vault === 'locked') && (
+                <p className="nr-line"><b>{AUTHOR_ALIAS}</b> {current.line}</p>
+              )}
+              {panelBody()}
             </div>
-            <button type="button" className="nr-btn nr-btn--sm" onClick={closePanel}>
-              close<span className="nr-hide-sm">&nbsp;[esc]</span>
-            </button>
           </div>
-          <div className="nr-panel-body">{panelBody()}</div>
-        </aside>
+        </dialog>
       )}
-
-      {/* Boot */}
-      {phase === 'boot' && (
-        <div className="nr-boot" role="dialog" aria-modal="true" aria-labelledby="nr-boot-title">
-          <div className="nr-boot-box">
-            <div id="nr-boot-title" className="nr-boot-title">
-              0racLe<span className="nr-acid">://</span>link
-            </div>
-            <ol className="nr-boot-log">
-              {BOOT_LINES.map((l, i) => (
-                <li key={l} className={i < bootStep ? 'is-on' : ''}>
-                  <span className="nr-acid">›</span> {l}
-                </li>
-              ))}
-            </ol>
-            <p className="nr-boot-note">
-              An interactive version of {SITE_TITLE}. Explore the room; every object opens part of the
-              profile. Headphones recommended.
-            </p>
-            <div className="nr-boot-actions">
-              <button type="button" className="nr-btn nr-btn--acid nr-btn--lg" onClick={() => jackIn(true)} autoFocus>
-                jack in · sound on
-              </button>
-              <button type="button" className="nr-btn nr-btn--lg" onClick={() => jackIn(false)}>
-                silent
-              </button>
-            </div>
-            <Link to="/" className="nr-link nr-boot-exit">
-              ↩ back to normal mode
-            </Link>
-          </div>
-        </div>
-      )}
-
-      <ConsentBanner />
     </div>
   );
-};
-
-export default Netrunner;
+}

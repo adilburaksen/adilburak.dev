@@ -14,7 +14,7 @@ export interface RouteMeta {
   ogType?: 'website' | 'article';
 }
 
-const NAME_SUFFIX = 'Adil Burak (0racLe)';
+const NAME_SUFFIX = 'Adil Burak Şen (0racLe)';
 
 const DEFS: Record<string, { title: string; description: string; index?: boolean }> = {
   '/': {
@@ -45,7 +45,7 @@ const DEFS: Record<string, { title: string; description: string; index?: boolean
   '/netrunner/': {
     title: `Netrunner mode — ${NAME_SUFFIX}`,
     description:
-      'An interactive, explorable version of adilburak.dev. Breach logs, data shards, a dossier and a CV behind a layer of ICE.',
+      'Explore a pixel-art room overlooking the Bosphorus. Discover Adil’s profile, projects, and writing, or play a three-stage game to unlock his CV.',
     index: false,
   },
 };

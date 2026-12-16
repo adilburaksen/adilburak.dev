@@ -1,4 +1,13 @@
-<svg viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg">
-  <rect width="32" height="32" rx="8" fill="#111111" />
-  <text x="6" y="22" font-family="monospace" font-size="16" fill="#e5e5e5">&gt;_</text>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+  <rect width="120" height="120" rx="25" fill="#101930"/>
+  <g transform="translate(6 6) scale(0.9)">
+  <g transform="translate(60 60) scale(1.6666667) translate(-36 -32)">
+    <g fill="#f7fbff">
+      <path d="M0 32Q17 10 36 10L31 16.5Q20 18 9 32L20.5 43.5 16.5 48.7Q8 43 0 32Z"/>
+      <path transform="rotate(180 36 32)" d="M0 32Q17 10 36 10L31 16.5Q20 18 9 32L20.5 43.5 16.5 48.7Q8 43 0 32Z"/>
+    </g>
+    <g fill="#69edff">
+      <path fill-rule="evenodd" d="M36 17A15 15 0 1 0 36 47A15 15 0 1 0 36 17 M36 23A9 9 0 1 0 36 41A9 9 0 1 0 36 23Z"/>
+      <path d="M19 50.2 47 13.8H53L25 50.2Z"/>
+    </g>
+  </g></g></svg>

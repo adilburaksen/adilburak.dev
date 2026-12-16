@@ -36,10 +36,20 @@ const Frame: React.FC = () => {
   useEffect(() => {
     const meta = getMeta(path);
     document.title = meta.title;
-    const desc = document.querySelector('meta[name="description"]');
-    if (desc) desc.setAttribute('content', meta.description);
-    const canonical = document.querySelector('link[rel="canonical"]');
-    if (canonical) canonical.setAttribute('href', meta.canonical);
+    document.querySelector('link[rel="canonical"]')?.setAttribute('href', meta.canonical);
+    document.querySelector('meta[property="og:url"]')?.setAttribute('content', meta.canonical);
+    document.querySelectorAll('meta[property="og:title"], meta[name="twitter:title"]')
+      .forEach(el => el.setAttribute('content', meta.title));
+    document.querySelectorAll('meta[name="description"], meta[property="og:description"], meta[name="twitter:description"]')
+      .forEach(el => el.setAttribute('content', meta.description));
+    const robots = document.querySelector('meta[name="robots"]');
+    if (meta.index) robots?.remove();
+    else if (!robots) {
+      const tag = document.createElement('meta');
+      tag.name = 'robots';
+      tag.content = 'noindex, follow';
+      document.head.appendChild(tag);
+    }
   }, [path]);
 
   if (resolveView(path) === View.NETRUNNER) return <Netrunner />;

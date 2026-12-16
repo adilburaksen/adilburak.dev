@@ -21,6 +21,8 @@ export class NetrunnerAudio {
   private voice: GainNode;
   private sfx: GainNode;
   private buffers = new Map<string, Promise<AudioBuffer>>();
+  private musicVersion = 0;
+  private voiceVersion = 0;
   private musicSrc: AudioBufferSourceNode | null = null;
   private voiceSrc: AudioBufferSourceNode | null = null;
   // Per-line envelope so a line never ends on a hard cut (natural end or interrupt).
@@ -88,6 +90,7 @@ export class NetrunnerAudio {
   }
 
   async startMusic() {
+    const version = ++this.musicVersion;
     if (this.musicSrc) return;
     const probe = document.createElement('audio');
     const useOgg = probe.canPlayType('audio/ogg; codecs="opus"') !== '';
@@ -97,7 +100,7 @@ export class NetrunnerAudio {
     } catch {
       buf = await this.load(AMBIENT_SRC.mp3);
     }
-    if (this.musicSrc) return;
+    if (this.musicSrc || version !== this.musicVersion) return;
     const src = this.ctx.createBufferSource();
     src.buffer = buf;
     src.loop = true;
@@ -114,6 +117,7 @@ export class NetrunnerAudio {
   }
 
   stopMusic() {
+    this.musicVersion++;
     const src = this.musicSrc;
     if (!src) return;
     this.musicSrc = null;
@@ -134,13 +138,14 @@ export class NetrunnerAudio {
   /** Play a voice line; resolves when it ends or is interrupted. */
   async playVoice(id: VoiceId): Promise<void> {
     this.stopVoice();
+    const version = this.voiceVersion;
     let buf: AudioBuffer;
     try {
       buf = await this.load(VOICE_SRC[id]);
     } catch {
       return;
     }
-    this.stopVoice();
+    if (version !== this.voiceVersion) return;
     const src = this.ctx.createBufferSource();
     src.buffer = buf;
     const env = this.ctx.createGain();
@@ -167,6 +172,7 @@ export class NetrunnerAudio {
   }
 
   stopVoice() {
+    this.voiceVersion++;
     const src = this.voiceSrc;
     const env = this.voiceEnv;
     if (!src) return;
@@ -256,6 +262,7 @@ export class NetrunnerAudio {
   }
 
   close() {
+    this.musicVersion++;
     this.stopVoice();
     try {
       this.musicSrc?.stop();

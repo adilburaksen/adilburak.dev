@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Check, Crosshair, LockKeyhole } from 'lucide-react';
 
 interface IceBreakerProps {
   onCracked: (how: 'cracked' | 'skipped') => void;
@@ -30,10 +31,17 @@ const IceBreaker: React.FC<IceBreakerProps> = ({ onCracked, sfx }) => {
   const [flash, setFlash] = useState<'hit' | 'miss' | null>(null);
   const [misses, setMisses] = useState(0);
   const [noise, setNoise] = useState('-- -- -- --');
+  const flashTimer = useRef<number>();
+  const finishTimer = useRef<number>();
   const trackRef = useRef<HTMLDivElement>(null);
   const pos = useRef(0);
   const dir = useRef(1);
   const done = layer >= LAYERS.length;
+
+  useEffect(() => () => {
+    window.clearTimeout(flashTimer.current);
+    window.clearTimeout(finishTimer.current);
+  }, []);
 
   // Place the window for the current layer.
   useEffect(() => {
@@ -84,7 +92,7 @@ const IceBreaker: React.FC<IceBreakerProps> = ({ onCracked, sfx }) => {
       const next = layer + 1;
       setLayer(next);
       if (next >= LAYERS.length) {
-        window.setTimeout(() => onCracked('cracked'), 450);
+        finishTimer.current = window.setTimeout(() => onCracked('cracked'), 450);
       }
     } else {
       sfx?.deny();
@@ -92,7 +100,8 @@ const IceBreaker: React.FC<IceBreakerProps> = ({ onCracked, sfx }) => {
       setMisses((m) => m + 1);
       setNoise(hex());
     }
-    window.setTimeout(() => setFlash(null), 260);
+    window.clearTimeout(flashTimer.current);
+    flashTimer.current = window.setTimeout(() => setFlash(null), 260);
   }, [done, layer, win, sfx, onCracked]);
 
   useEffect(() => {
@@ -101,7 +110,7 @@ const IceBreaker: React.FC<IceBreakerProps> = ({ onCracked, sfx }) => {
         const t = e.target as HTMLElement | null;
         if (t && (t.tagName === 'A' || (t.tagName === 'BUTTON' && !t.dataset.iceFire))) return;
         e.preventDefault();
-        fire();
+        if (!e.repeat) fire();
       }
     };
     window.addEventListener('keydown', onKey);
@@ -109,15 +118,20 @@ const IceBreaker: React.FC<IceBreakerProps> = ({ onCracked, sfx }) => {
   }, [fire]);
 
   return (
-    <div className={`nr-ice ${flash ? `nr-ice--${flash}` : ''}`}>
+    <section className={`nr-ice ${flash ? `nr-ice--${flash}` : ''}`} aria-labelledby="nr-ice-title">
       <div className="nr-ice-head">
-        <span>ICE // SENTRY-3</span>
-        <span className="nr-dim">{noise}</span>
+        <h3 id="nr-ice-title">
+          <LockKeyhole aria-hidden="true" size={15} /> CV locked
+        </h3>
+        <span aria-hidden="true">{noise}</span>
       </div>
+      <p className="nr-p" id="nr-ice-help">
+        Press Breach when the white line is inside the striped gate. Clear all three layers to open the CV.
+      </p>
       <div className="nr-ice-layers" aria-hidden="true">
         {LAYERS.map((_, i) => (
-          <span key={i} className={`nr-ice-layer ${i < layer ? 'is-down' : i === layer ? 'is-active' : ''}`}>
-            L{i + 1}
+          <span key={i} className={i < layer ? 'is-down' : i === layer ? 'is-active' : ''}>
+            {i < layer && <Check size={13} />} 0{i + 1}
           </span>
         ))}
       </div>
@@ -125,22 +139,27 @@ const IceBreaker: React.FC<IceBreakerProps> = ({ onCracked, sfx }) => {
         <div className="nr-ice-window" />
         <div className="nr-ice-cursor" />
       </div>
-      <p className="nr-dim nr-ice-help" aria-live="polite">
-        {done
-          ? 'ICE down. Decrypting…'
-          : `Layer ${layer + 1}/3 — fire when the scanner is inside the open gate.${
-              misses ? ` Misses: ${misses}.` : ''
-            }`}
-      </p>
+      <div className="nr-ice-status" role="status" aria-atomic="true">
+        <span>{done ? 'Decrypting…' : `Layer ${layer + 1} / ${LAYERS.length}`}</span>
+        <span>{misses} {misses === 1 ? 'miss' : 'misses'}</span>
+      </div>
       <div className="nr-ice-actions">
-        <button type="button" className="nr-btn nr-btn--acid" data-ice-fire="1" onClick={fire} disabled={done}>
-          breach [space]
+        <button
+          type="button"
+          className="nr-btn nr-btn--primary"
+          aria-describedby="nr-ice-help"
+          aria-keyshortcuts="Space Enter"
+          data-ice-fire="1"
+          onClick={fire}
+          disabled={done}
+        >
+          <Crosshair size={17} aria-hidden="true" /> Breach <kbd>Space</kbd>
         </button>
         <button type="button" className="nr-btn" onClick={() => onCracked('skipped')} disabled={done}>
-          skip
+          Skip to CV
         </button>
       </div>
-    </div>
+    </section>
   );
 };
 

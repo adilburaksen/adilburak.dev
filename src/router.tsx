@@ -4,6 +4,7 @@ import React, {
   useContext,
   useEffect,
   useState,
+  useRef,
 } from 'react';
 import { View } from './types';
 
@@ -65,6 +66,14 @@ export const RouterProvider: React.FC<RouterProviderProps> = ({ initialPath, chi
       initialPath ?? (typeof window !== 'undefined' ? window.location.pathname : '/')
     )
   );
+
+  const previousPath = useRef(path);
+  useEffect(() => {
+    if (path === previousPath.current) return;
+    previousPath.current = path;
+    // Give keyboard users a predictable starting point on client-side navigation.
+    document.getElementById('main')?.focus({ preventScroll: true });
+  }, [path]);
 
   useEffect(() => {
     const onPop = () => setPath(normalizePath(window.location.pathname));

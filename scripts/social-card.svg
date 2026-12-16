@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1200" height="630" viewBox="0 0 1200 630" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" fill="#101930">
+  <defs>
+    <linearGradient id="mist">
+      <stop offset="0.36" stop-color="#fdfbf7"/>
+      <stop offset="0.46" stop-color="#fdfbf7" stop-opacity=".91"/>
+      <stop offset="0.67" stop-color="#fdfbf7" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#fdfbf7"/>
+      <stop offset=".09" stop-color="#fdfbf7" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="630" fill="#fdfbf7"/>
+  <image x="-255" y="24" width="1530" height="606" preserveAspectRatio="none" xlink:href="galata-day.webp"/>
+  <rect width="1200" height="606" y="24" fill="url(#sky)"/>
+  <rect width="1200" height="630" fill="url(#mist)"/>
+  <g transform="translate(64 60) scale(.42)"><!--wordmark--></g>
+  <text x="60" y="317" font-size="80" font-weight="bold" letter-spacing="-4">Adil Burak Şen<tspan fill="#ff753d">.</tspan></text>
+  <text x="64" y="379" font-size="29" font-weight="500" letter-spacing="-1.05" fill="#234ffc">Senior Application Security Engineer</text>
+  <text x="64" y="552" font-size="19" font-family="Menlo, monospace" fill="#4b5365">adilburak.dev  /  Istanbul, TR</text>
+</svg>

@@ -1,28 +1,41 @@
-import React from 'react';
+import type { ReactNode } from 'react';
+import './pages.css';
 
 interface PageIntroProps {
-  /** Terminal command after the signal `$` (e.g. "cd /about"). */
-  command: string;
   title: string;
-  meta?: React.ReactNode;
-  /** Replace the default meta styling when the meta needs a different role. */
-  metaClassName?: string;
+  meta?: ReactNode;
 }
 
-/**
- * Route header: prompt line + single h1 + meta. One per page; replaces the
- * TerminalPanel everywhere outside Home (frame 2g).
- */
-const PageIntro: React.FC<PageIntroProps> = ({ command, title, meta, metaClassName }) => (
-  <div className="mb-12 sm:mb-14">
-    <div className="mb-3.5 font-mono text-xs text-muted">
-      <span className="text-signal">$</span> {command}
-    </div>
-    <h1 className="mb-2.5 max-w-reading font-display font-semibold uppercase text-[28px] leading-[1.08] tracking-[0.02em] [text-wrap:balance] sm:text-[40px]">
-      {title}
-    </h1>
-    {meta && <div className={metaClassName ?? 'font-mono text-xs text-muted'}>{meta}</div>}
-  </div>
-);
+// Four engravings built from the same ellipse and a different axis of rotation.
+const engravings: Record<string, [number, number, number]> = {
+  About: [18, 49, 30],
+  Writing: [39, 29, 40],
+  Projects: [35, 11, 58],
+  Disclosures: [0, 16, 67],
+};
 
-export default PageIntro;
+export default function PageIntro({ title, meta }: PageIntroProps) {
+  const [cx, rx, ry] = engravings[title] ?? engravings.About;
+  // An ellipse rotating around its own center repeats after half a turn.
+  const count = cx === 0 ? 24 : 36;
+  const step = (cx === 0 ? 180 : 360) / count;
+  return (
+    <header className="page-intro">
+      <h1>{title}<span aria-hidden="true">.</span></h1>
+      {meta && <div className="page-intro-meta">{meta}</div>}
+      <svg
+        className="page-engraving"
+        aria-hidden="true"
+        viewBox="-90 -74 180 148"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="0.95"
+      >
+        {Array.from({ length: count }, (_, i) => (
+          <ellipse key={i} cx={cx} rx={rx} ry={ry} transform={`rotate(${i * step})`} />
+        ))}
+        <path d="M-89-69h10m-5-5v10M79-69h10m-5-5v10M-89 69h10m-5-5v10M79 69h10m-5-5v10" />
+      </svg>
+    </header>
+  );
+}

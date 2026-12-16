@@ -3,10 +3,10 @@
 [![Live](https://img.shields.io/badge/live-adilburak.dev-brightgreen)](https://adilburak.dev)
 [![License](https://img.shields.io/badge/license-All%20Rights%20Reserved-red)](LICENSE)
 
-> A minimalist, terminal-inspired personal site for **Adil Burak Şen a.k.a. 0racLe**
+> A portfolio and interactive workspace for **Adil Burak Şen a.k.a. 0racLe**
 > Application Security & Red Team Engineer
 
-![Preview](https://adilburak.dev/og-image.png)
+![Portfolio preview](public/og-image.png)
 
 ## Live
 
@@ -14,17 +14,18 @@
 
 ## Features
 
-- **Terminal aesthetic** — "Signal Archive" design system: warm-ink palette with an orange signal accent; dark/light theme toggle, persisted with no flash on load (`public/theme-init.js`)
+- **Portfolio** — a day and night panorama of Istanbul follows the saved theme. The home page shows local time in Istanbul, recent writing and featured research. Fonts and artwork are served locally.
+- **Netrunner** — explore an illustrated Istanbul room by touch, mouse, or keyboard. Keys 1–5 open the corresponding panels, M toggles sound and Escape closes a panel. Space or Enter plays the three-stage ICE game. A skip button opens the same CV.
 - **Prerendered, then hydrated** — every route is statically rendered to its own HTML at build time (`scripts/prerender.mjs`) for crawlers, social previews, and no-JS fetchers, then hydrated into a client-side app
-- **Views** — Index, About, Writing, Projects, and Disclosures, with a lightweight custom router (`src/router.tsx`)
-- **Writing** — posts are authored on Medium; the archive links out to each piece. Entries live in `src/data/writing.json` and can be auto-synced from the Medium feed (see [Adding a Post](#adding-a-post))
-- **Disclosures** — published CVEs and bug-bounty acknowledgments (Bugcrowd, YesWeHack, Immunefi, Google VRP)
+- **Views** — Home, About, Writing, Projects, Disclosures, and Netrunner, with a lightweight custom router (`src/router.tsx`)
+- **Writing** — search the local archive by title, date, topic, or summary and open the original article on Medium. Entries live in `src/data/writing.json` and can be auto-synced from the Medium feed (see [Adding a Post](#adding-a-post))
+- **Disclosures** — published CVEs and searchable bug-bounty acknowledgments (Bugcrowd, YesWeHack, Immunefi, Google VRP)
 - **Accessibility** — skip link, `aria-current` navigation, non-color-only active states, visible focus rings, and `prefers-reduced-motion` support
-- **Custom 404** — terminal-style not-found view with a real 404 status
+- **Custom 404** — custom error view with a real 404 status
 - **SEO/social** — per-route Open Graph + Twitter card meta (`src/seo.ts`), sitemap, robots.txt
 - **Security headers** — CSP, HSTS, X-Frame-Options, Referrer-Policy, Permissions-Policy via Netlify `_headers`
 - **`security.txt`** — RFC 9116 contact info at `/.well-known/security.txt`
-- **Consent-gated analytics** — Google Analytics (gtag) that only loads after consent via the consent banner
+- **Consent-gated analytics** — Google Analytics (gtag) that only loads after consent in the footer privacy controls
 
 ## Tech Stack
 
@@ -33,7 +34,7 @@
 | Framework  | React 18 + TypeScript                  |
 | Build Tool | Vite                                   |
 | Styling    | Tailwind CSS 3 (PostCSS + Autoprefixer)|
-| Fonts      | Fraunces, Newsreader, JetBrains Mono (Google Fonts) |
+| Fonts      | Inter, JetBrains Mono, Orbitron (local via Fontsource) |
 | Hosting    | Netlify                                |
 | CI         | GitHub Actions (Medium → Writing sync) |
 
@@ -43,12 +44,15 @@
 adilburak.dev/
 ├── .github/workflows/
 │   └── sync-writing.yml    # Daily: pull new Medium posts, open a PR
+├── docs/artwork.md         # Illustration sources and prompts
 ├── public/
 │   ├── .well-known/security.txt
 │   ├── _headers            # Netlify security + caching headers
 │   ├── _redirects          # SPA routing + real 404
 │   ├── theme-init.js       # Applies saved theme before paint (no flash)
 │   ├── favicon.svg
+│   ├── oracle.webp         # Profile illustration
+│   ├── netrunner/          # Istanbul scene and audio tracks
 │   ├── og-image.png
 │   ├── robots.txt
 │   └── sitemap.xml
@@ -68,7 +72,7 @@ adilburak.dev/
 │   ├── main.tsx            # Client entry / hydration
 │   ├── router.tsx          # Minimal route context + <Link>
 │   ├── seo.ts              # Per-route <head> metadata
-│   ├── styles.ts           # Shared layout helpers
+│   ├── netrunner/          # Room, panel content, audio and mini-game
 │   └── types.ts
 ├── index.html
 ├── package.json
@@ -97,6 +101,8 @@ npm run build
 # Preview production build
 npm run preview
 ```
+
+The eye symbol and outlined `0racLe` signature live in `src/brand.ts`. To regenerate the SVG and PNG collection in `dist-brand/0racLe-eye/` and update the site's icons, run `node scripts/brand.mjs`. Run `node scripts/social-card.mjs` to update the sharing image from `scripts/social-card.svg`. Both scripts use Node 22.18+ and librsvg with WebP support. The production build uses the checked-in assets.
 
 ## Adding a Post
 

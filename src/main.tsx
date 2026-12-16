@@ -1,17 +1,12 @@
 import React from 'react';
-import { hydrateRoot } from 'react-dom/client';
+import { createRoot, hydrateRoot } from 'react-dom/client';
 import App from './App';
 import './index.css';
 
-const rootElement = document.getElementById('root');
-if (!rootElement) {
-  throw new Error('Could not find root element to mount to');
-}
+const root = document.getElementById('root');
+if (!root) throw new Error('Missing application root');
 
-// The markup was prerendered per route; hydrate rather than replace it.
-hydrateRoot(
-  rootElement,
-  <React.StrictMode>
-    <App />
-  </React.StrictMode>
-);
+const app = <React.StrictMode><App /></React.StrictMode>;
+// Vite dev serves the empty template, production serves prerendered HTML.
+if (root.hasChildNodes()) hydrateRoot(root, app);
+else createRoot(root).render(app);

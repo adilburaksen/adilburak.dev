@@ -1,7 +1,7 @@
 /**
  * Netrunner mode — scene data. Every hotspot maps to a region of the original
- * scene art (public/netrunner/scene.webp, 16:9). Positions live in
- * netrunner.css (.nr-hs--<id>) so the prerendered markup carries no inline
+ * scene art (public/netrunner/istanbul.webp, 16:9). Positions live in
+ * netrunner.css (.nr-at-<id>) so the prerendered markup carries no inline
  * styles (the site CSP has no 'unsafe-inline' for styles).
  */
 
@@ -38,7 +38,7 @@ export const SCENE_NODES: SceneNode[] = [
     id: 'shards',
     index: '02',
     label: 'Data shards',
-    object: 'Shard rack on the window',
+    object: 'Cartridge rack',
     line: 'Data shards. Projects and write-ups. Pick one, plug it in.',
   },
   {
@@ -51,8 +51,8 @@ export const SCENE_NODES: SceneNode[] = [
   {
     id: 'vault',
     index: '04',
-    label: 'CV // ICE',
-    object: 'Locked cabinet',
+    label: 'CV vault',
+    object: 'Steel safe',
     line: "The CV sits behind a layer of ICE. Crack it, or hit skip. I won't tell anyone.",
   },
   {
@@ -76,11 +76,3 @@ export const VOICE_SRC: Record<VoiceId, string> = {
 export const AMBIENT_SRC = { ogg: asset('ambient.ogg'), mp3: asset('ambient.mp3') };
 /** Exact length of the seamless ambient loop, in seconds. */
 export const AMBIENT_LOOP_SECONDS = 39;
-
-export const BOOT_LINES = [
-  'oracle-linkd 4.12 // neural handshake',
-  'resolving adilburak.dev .......... ok',
-  'mounting deck: adil_burak_sen .... ok',
-  'scanning room: 5 nodes, 1 ICE layer',
-  'audio channel ..................... ready',
-];

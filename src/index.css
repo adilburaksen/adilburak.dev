@@ -1,159 +1,136 @@
+@import '@fontsource-variable/inter';
+@import '@fontsource/jetbrains-mono/latin-500.css';
+@import '@fontsource-variable/orbitron';
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-/* ── Netrunner semantic tokens ───────────────────────────────────────
-   Shared with Netrunner mode (src/netrunner/netrunner.css): acid signal,
-   ice-cyan secondary, green-biased neutrals. Dark is the default (:root);
-   light ("daylight") overrides under [data-theme='light']. Components consume
-   the Tailwind semantic names mapped in tailwind.config.js. */
 :root {
-  --canvas: #07090a;
-  --surface-1: #0e1213;
-  --surface-elevated: #141a1c;
-  --text-primary: #edf3ea;
-  --text-muted: #9aa89c;
-  --border-subtle: #222b28;
-  --border-strong: #3d4c45;
-  --signal: #e4ff3a;
-  --signal-hover: #3df5ff;
-  --ice: #3df5ff;
-  --grid: rgba(228, 255, 58, 0.035);
-  --focus: var(--ice);
-  --consent-shadow: 0 -16px 40px rgba(0, 0, 0, 0.78);
+  color-scheme: light;
+  --canvas: #fafaf8;
+  --surface-1: #f0f1f2;
+  --text-primary: #111319;
+  --text-muted: #545964;
+  --border-subtle: #dedfe1;
+  --border-strong: #c6c9d0;
+  --signal: #234ffc;
+  --signal-hover: #1233c7;
+  --mono: 'JetBrains Mono', ui-monospace, monospace;
+  --gutter: clamp(22px, 6.8vw, 102px);
 }
 
-[data-theme='light'] {
-  /* Daylight: the scene's own palette — acid-tinted paper, black ink, ice-cyan accent. */
-  --canvas: #f3f5dd;
-  --surface-1: #e9edc8;
-  --surface-elevated: #dfe5b8;
-  --text-primary: #0b0d0c;
-  --text-muted: #434939;
-  --border-subtle: #cbd1a1;
-  --border-strong: #7e8659;
-  --signal: #00727d;
-  --signal-hover: #0b0d0c;
-  --ice: #00727d;
-  --grid: rgba(11, 13, 12, 0.045);
-  --focus: var(--ice);
-  --consent-shadow: 0 -12px 30px rgba(11, 13, 12, 0.14);
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --canvas: #0f1117;
+  --surface-1: #191e29;
+  --text-primary: #f3f5ff;
+  --text-muted: #acb4c5;
+  --border-subtle: #2c3240;
+  --border-strong: #444e63;
+  --signal: #869fff;
+  --signal-hover: #b0c2ff;
 }
 
 body {
-  background-color: var(--canvas);
+  background: var(--canvas);
   color: var(--text-primary);
-  font-family: 'IBM Plex Sans', system-ui, sans-serif;
-  background-image:
-    linear-gradient(var(--grid) 1px, transparent 1px),
-    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
-  background-size: 48px 48px;
+  font-family: 'Inter Variable', Arial, sans-serif;
   -webkit-font-smoothing: antialiased;
-  transition: background-color 0.24s ease, color 0.24s ease;
 }
 
-/* Selection carries the signal, the one place it floods */
-::selection {
-  background: var(--signal);
-  color: var(--canvas);
+::selection { color: var(--canvas); background: var(--signal); }
+:focus-visible { outline: 2px solid var(--signal); outline-offset: 4px; }
+main[tabindex="-1"]:focus { outline: 0; }
+a, button { -webkit-tap-highlight-color: transparent; transition: color .18s, background .18s, border-color .18s; }
+.lucide { stroke-width: 1.8; flex: none; }
+.skip-link { position: absolute; left: 10px; top: -100px; padding: 12px 16px; background: var(--canvas); z-index: 10; }
+.skip-link:focus { top: 10px; }
+.site-frame { min-height: 100svh; display: flex; flex-direction: column; }
+.site-frame main { flex: 1; }
+.shell { width: min(1160px, 100% - 2 * var(--gutter)); margin-inline: auto; }
+.eyebrow { font: 500 11px/1.5 var(--mono); letter-spacing: .095em; text-transform: uppercase; }
+.button, .text-link, .deck-link {
+  display: inline-flex; align-items: center; justify-content: center; font-weight: 560;
+  line-height: 1.35; font-size: 15px; gap: 10px; letter-spacing: -.016em;
+}
+.button, .deck-link { background: var(--text-primary); color: var(--canvas); border-radius: 8px; min-height: 48px; padding: 0 22px; }
+.text-link { color: var(--signal); font-size: 14px; gap: 7px; }
+.text-link:hover { color: var(--signal-hover); text-decoration: underline; text-underline-offset: .23em; }
+.button:hover, .deck-link:hover { background: var(--signal); }
+.tag {
+  display: inline-flex; padding: 5px 9px; border-radius: 5px; font: 11px/1.3 var(--mono);
+  background: var(--surface-1); color: var(--text-muted); overflow-wrap: anywhere;
 }
 
-/* Faint scanlines over the whole frame (dark theme only); never intercepts input. */
-body::after {
-  content: '';
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 60;
-  background: repeating-linear-gradient(to bottom, rgba(0, 0, 0, 0.12) 0 1px, transparent 1px 3px);
-  opacity: 0.5;
+/* Navigation */
+.site-header { border-bottom: 1px solid var(--border-subtle); }
+.masthead, .navigation, .header-tools, .brand, .theme-toggle { display: flex; align-items: center; }
+.masthead { min-height: 86px; justify-content: space-between; }
+.brand { --logo-accent: #234ffc; gap: 10px; color: #101930; }
+[data-theme='dark'] .brand { --logo-accent: #69edff; color: #f7fbff; }
+.brand svg:first-child { width: 40px; height: auto; }
+.brand svg:last-child { width: 138px; height: auto; }
+@media (prefers-reduced-motion: no-preference) {
+  :is(.brand,.nr-brand):is(:hover,:focus-visible) .logo-cursor {
+    animation: cursor-blink .86s steps(1) 2;
+  }
 }
-[data-theme='light'] body::after,
-html.nr-page body::after {
-  display: none;
-}
+@keyframes cursor-blink { 50% { opacity: 0; } }
+.navigation { gap: clamp(22px,2.4vw,37px); }
+.navigation a { font-size: 14px; position: relative; padding: 12px 0; font-weight: 510; letter-spacing: -.015em; }
+.navigation a[aria-current], .navigation a:hover, .theme-toggle:hover { color: var(--signal); }
+.navigation a[aria-current]::after { content:''; position:absolute; height:2px; background:currentColor; inset:auto 0 4px; }
+.header-tools { gap: 13px; }
+.theme-toggle { width: 44px; height: 44px; justify-content: center; }
+.theme-toggle .sun, [data-theme='dark'] .theme-toggle .moon { display:none; }
+[data-theme='dark'] .theme-toggle .sun { display:block; }
+.deck-link { min-height: 39px; padding: 0 16px; gap: 9px; font-size: 14px; border-radius: 7px; }
+.deck-link:hover { background: #3c37f3; color: #fff; }
 
-/* Cut-corner frame for static containers (never on focusable controls: the
-   clip would hide the focus ring). */
-.cut {
-  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px));
+/* Footer & privacy */
+.site-footer { margin-top: clamp(58px,7vw,104px); border-top: 1px solid var(--border-subtle); padding: 42px 0 26px; }
+.footer-contact, .footer-colophon, .footer-networks, .footer-contact>a, .to-top, .privacy, .privacy-options, .privacy-options>div { display: flex; align-items: center; }
+.footer-contact { justify-content: space-between; flex-wrap: wrap; gap: 20px; }
+.footer-contact>a { gap: 7px; font-weight: 590; font-size: clamp(20px,2.3vw,32px); letter-spacing: -.045em; }
+.footer-contact>a svg { color: var(--signal); }
+.footer-networks { gap: 24px; font-size: 15px; font-weight: 530; }
+.site-footer a:hover, .privacy>button:hover { color: var(--signal); }
+.footer-colophon, .privacy { font-size: 13px; color: var(--text-muted); gap: 22px; margin-top: 24px; flex-wrap: wrap; }
+.to-top { margin-left: auto; gap: 6px; }
+.privacy { margin-top: 10px; gap: 12px 24px; }
+.privacy-options { gap: 12px; flex-wrap: wrap; }
+.privacy-options>div { gap: 6px; }
+.privacy-options button { padding: 6px 12px; border: 1px solid var(--border-strong); border-radius: 5px; }
+.privacy-options button:hover, .privacy-options button[aria-pressed=true] { border-color: currentColor; color: var(--signal); }
+@media (max-width: 1024px) {
+  :root { --gutter: 5vw; }
+  .navigation { gap: 19px; }
+  .header-tools { gap: 6px; }
 }
-.cut-sm {
-  clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%);
+@media (max-width: 880px) {
+  .masthead { flex-wrap: wrap; padding-top: 12px; row-gap: 5px; }
+  .navigation { order: 3; width: 100%; justify-content: space-between; gap: 0; }
+  .navigation a[aria-current]::after { bottom: -1px; }
+  .deck-link { min-height: 36px; font-size: 13px; padding-inline: 13px; gap: 7px; }
 }
-
-/* Global focus ring: 2px signal ring at 2px offset, simulated with a double
-   box-shadow so it reads on both themes without shifting layout. */
-:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 2px var(--canvas), 0 0 0 4px var(--focus);
-  border-radius: 2px;
+@media (max-width: 600px) {
+  :root { --gutter: max(18px,5.35vw); }
+  .navigation a { font-size: clamp(11px,3.3vw,14px); }
+  .brand { gap: 7px; }
+  .brand svg:first-child { width: 33px; }
+  .brand svg:last-child { width: min(27vw, 114px); }
+  .header-tools { gap: 1px; }
+  .deck-link { font-size: 12px; padding: 0 10px; gap: 5px; }
+  .theme-toggle svg { width: 18px; }
+  .footer-colophon { gap: 14px; font-size: 12px; }
+  .to-top { margin-left: 0; }
+  .site-footer { padding-top: 30px; }
+  .privacy-options button { min-height: 40px; }
 }
-
-/* ── Motion ────────────────────────────────────────────────────────────
-   Two local utilities replace the inert animate-in plugin classes:
-   a plain fade, and a fade + 4px rise. 180ms ease-out. */
-@keyframes sa-fade {
-  from { opacity: 0; }
-  to { opacity: 1; }
+@media (max-width: 360px) {
+  .deck-link svg { display: none; }
+  .brand svg:first-child { width: 27px; }
 }
-@keyframes sa-rise {
-  from { opacity: 0; transform: translateY(4px); }
-  to { opacity: 1; transform: none; }
-}
-.anim-fade { animation: sa-fade 180ms ease-out both; }
-.anim-rise { animation: sa-rise 180ms ease-out both; }
-
-@keyframes sa-blink {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0; }
-}
-/* Cursor glyph — identity panel prompt and 404 only */
-.blink { animation: sa-blink 1.1s step-end infinite; }
-
-@keyframes sa-slide-up {
-  from { transform: translateY(100%); }
-  to { transform: translateY(0); }
-}
-.consent-bar {
-  background-color: var(--surface-elevated);
-  box-shadow: var(--consent-shadow);
-  animation: sa-slide-up 200ms ease-out both;
-}
-
 @media (prefers-reduced-motion: reduce) {
-  /* Rise collapses to opacity-only; cursor stops blinking */
-  .anim-rise { animation: sa-fade 180ms ease-out both; }
-  .consent-bar { animation: none; }
-  .blink { animation: none !important; }
-  body { transition: none; }
-}
-
-::-webkit-scrollbar { width: 6px; height: 6px; }
-::-webkit-scrollbar-track { background: var(--canvas); }
-::-webkit-scrollbar-thumb { background: var(--border-subtle); border-radius: 3px; }
-::-webkit-scrollbar-thumb:hover { background: var(--signal); }
-
-/* Reserve bottom space while the consent bar is open so the fixed, full-width
-   bar (see ConsentBanner) never hides page content. Cleared on choice. */
-body.consent-open { padding-bottom: 11rem; }
-@media (min-width: 640px) {
-  body.consent-open { padding-bottom: 5.5rem; }
-}
-
-[data-theme='light'] ::selection {
-  background: #0b0d0c;
-  color: #e4ff3a;
-}
-
-/* Daylight: the Netrunner entry keeps the night palette — black plate, acid type. */
-[data-theme='light'] .nr-cta {
-  background: #0b0d0c;
-  border-color: #0b0d0c;
-  color: #e4ff3a;
-}
-[data-theme='light'] .nr-cta:hover {
-  background: #00727d;
-  border-color: #00727d;
-  color: #f3f5dd;
+  *, *::before, *::after { transition-duration: 0s !important; animation: none !important; }
 }

@@ -1,64 +1,49 @@
-import React from 'react';
-import { AUTHOR_PROFILE } from '../constants';
+import { MapPin } from 'lucide-react';
+import { AUTHOR_FULL_NAME, AUTHOR_PROFILE } from '../constants';
 import PageIntro from './PageIntro';
 import LabeledSection from './LabeledSection';
 import Timeline from './Timeline';
 
-const subLabel =
-  'mb-3 border-b border-subtle pb-1.5 font-mono text-[11px] uppercase tracking-[0.12em] text-muted';
-const listClass = 'flex list-none flex-col gap-[9px] font-mono text-[12.5px] text-muted';
+const { availability, role, bio, experience, certifications, stack, interests } = AUTHOR_PROFILE;
 
-const About: React.FC = () => (
-  <div className="anim-fade">
-    <PageIntro
-      command="cd /about"
-      title={AUTHOR_PROFILE.role}
-      meta={AUTHOR_PROFILE.location}
-      metaClassName="font-mono text-[10.5px] uppercase tracking-[0.12em] text-muted sm:text-[11px]"
-    />
+export default function About() {
+  return (
+    <>
+      <PageIntro title="About" meta={`${AUTHOR_FULL_NAME} · ${role}`} />
 
-    <div className="space-y-9 sm:space-y-16">
-      <LabeledSection title="Signal">
-        <p className="max-w-reading text-[16px] leading-[1.62] opacity-90 sm:text-[18px] sm:leading-[1.65]">
-          {AUTHOR_PROFILE.bio}
-        </p>
-      </LabeledSection>
-
-      <LabeledSection title="Trajectory">
-        <Timeline entries={AUTHOR_PROFILE.experience} />
-      </LabeledSection>
-
-      <LabeledSection title="Arsenal">
-        <div className="grid max-w-reading grid-cols-1 gap-5 sm:grid-cols-2 sm:gap-12">
-          <div>
-            <h3 className={subLabel}>Certifications</h3>
-            <ul className={listClass}>
-              {AUTHOR_PROFILE.certifications.map((cert) => (
-                <li key={cert.name}>
-                  <span className="text-primary">{cert.name}</span>
-                  {cert.detail ? ` ${cert.detail}` : ''}
-                </li>
-              ))}
-            </ul>
-          </div>
-          <div>
-            <h3 className={subLabel}>Stack</h3>
-            <ul className={listClass}>
-              {AUTHOR_PROFILE.stack.map((item) => (
-                <li key={item}>{item}</li>
-              ))}
-            </ul>
-          </div>
+      <LabeledSection title="Profile">
+        <p className="folio-prose">{bio}</p>
+        <div className="profile-location">
+          <MapPin size={17} aria-hidden="true" />
+          <span>{availability.location}</span>
+          <span>{availability.statement}</span>
         </div>
       </LabeledSection>
 
-      <LabeledSection title="Offline">
-        <p className="max-w-reading text-[15px] leading-[1.65] text-muted sm:text-[16px]">
-          {AUTHOR_PROFILE.interests}
-        </p>
+      <LabeledSection title="Experience">
+        <Timeline entries={experience} />
       </LabeledSection>
-    </div>
-  </div>
-);
 
-export default About;
+      <LabeledSection title="Certifications">
+        <ul className="credential-list">
+          {certifications.map((cert) => (
+            <li key={cert.name}>
+              <span>{cert.name}</span>
+              {cert.detail && <span>{cert.detail.replace(/^— /, '')}</span>}
+            </li>
+          ))}
+        </ul>
+      </LabeledSection>
+
+      <LabeledSection title="Tools & languages">
+        <ul className="space-y-3 text-muted">
+          {stack.map((item) => <li key={item}>{item}</li>)}
+        </ul>
+      </LabeledSection>
+
+      <LabeledSection title="Off the clock">
+        <p className="folio-prose">{interests}</p>
+      </LabeledSection>
+    </>
+  );
+}
