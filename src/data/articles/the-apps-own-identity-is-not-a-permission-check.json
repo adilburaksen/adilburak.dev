@@ -1,0 +1,162 @@
+[
+  {
+    "type": "p",
+    "html": "When a plugin acts with its service account, “the caller was allowed to ask” quietly becomes “the app was allowed to do it”."
+  },
+  {
+    "type": "p",
+    "html": "Third-party apps, bots and integrations tend to have two identities. One belongs to the person who clicked something. The other belongs to the app itself: a service account, an installation token, a “run as app” call. The second one is almost always more powerful than the first, because the app has to be able to do things on its own: write a status update when nobody is logged in, create a record from a webhook, carry out a change on schedule."
+  },
+  {
+    "type": "p",
+    "html": "That extra power is the point of having an app identity. It is also where I keep finding the same bug. A request arrives from a user with low privileges, the app does the work using its own identity, and nowhere in between does anyone ask whether the user was allowed to cause that work."
+  },
+  {
+    "type": "p",
+    "html": "I’ve filed several reports with this shape, and the ones I’m drawing on here were accepted and fixed. This is a technique write-up, not a vulnerability report. I’m not naming the platform, the apps or the vendors. The app below, <strong>Tasklane</strong>, on app.example.test, is made up, and so is every route and field."
+  },
+  {
+    "type": "h2",
+    "html": "What the bug looks like from the outside"
+  },
+  {
+    "type": "p",
+    "html": "Tasklane lets teams add a small helper to a work item: a share-link generator, a template launcher, a rule that completes items once they’re approved. Each helper has a backend. The backend runs with Tasklane’s app identity, which is allowed to read and write every work item in the workspace, because it has to run scheduled jobs."
+  },
+  {
+    "type": "p",
+    "html": "The front end is careful. It hides buttons the viewer can’t use. The platform checks the user’s session before it forwards the call to the app’s backend. So far it looks like authorization exists."
+  },
+  {
+    "type": "p",
+    "html": "Then the backend does this:"
+  },
+  {
+    "type": "pre",
+    "html": "// Handler for POST /api/share-link<br>export async function createShareLink(req) {<br>  const { itemId } = req.body;          // supplied by the caller<br><br>  // Runs as the app, not as the caller.<br>  const item = await app.requestItem(itemId);<br>  if (!item) return { status: 404 };<br><br>  const link = await signLink({ itemId, ttl: &quot;7d&quot; });<br>  return { status: 200, link };<br>}"
+  },
+  {
+    "type": "p",
+    "html": "Nothing in this handler is exotic. It resolves an identifier, it signs a link, it returns it. The problem is that app.requestItem asks the platform &quot;does the app have access?&quot;, and the answer is always yes. The caller's permissions never come into the question."
+  },
+  {
+    "type": "h2",
+    "html": "Three shapes I’ve seen"
+  },
+  {
+    "type": "p",
+    "html": "The shapes differ, but the root cause is the same: the check that should have used the caller’s identity used the app’s."
+  },
+  {
+    "type": "p",
+    "html": "<strong>1. An identifier the caller supplies, resolved with the app’s rights.</strong> The handler above. A user who is denied an item can still send its id, get back a link scoped to that item, and use the link to make a change to that item: a blind write, recorded under the app’s name. The report I’m thinking of was careful about one thing, and so was the vendor: the path did not let me read what was already in the restricted item. It confirmed the item existed and allowed a blind write into it. The vendor agreed with the permission gap, and rated it moderate for exactly that reason."
+  },
+  {
+    "type": "p",
+    "html": "I think that distinction is worth keeping in a report. “Blind write into an item you can’t see” and “read the item” are different impacts, and writing both claims on one line makes the report weaker, not stronger."
+  },
+  {
+    "type": "p",
+    "html": "<strong>2. An action the caller may <em>request</em> but not <em>perform</em>.</strong> A user with view-only access calls an endpoint that asks the app to make a change on their behalf. The app has write access, so it makes the change. The user could never have done this directly, and the audit trail shows the app. This is the textbook confused deputy: a program with authority acts for a caller without checking that the caller holds that authority."
+  },
+  {
+    "type": "p",
+    "html": "<strong>3. A user triggers an automated action that the app performs with its own privileges.</strong> This one is subtler. A user with only view access could change a setting or state on an item, and that change was enough to qualify the item for an action the app carries out automatically. The action was then performed by the app, with rights the user never had. It was a side effect of a state change the app was watching for, not something the user asked for directly."
+  },
+  {
+    "type": "p",
+    "html": "In all three, the platform did authenticate the user. What was missing is that the app’s authority was never narrowed to the user’s."
+  },
+  {
+    "type": "h2",
+    "html": "Why this is easy to build and hard to notice"
+  },
+  {
+    "type": "p",
+    "html": "My guess at the reasons, none of them about carelessness:"
+  },
+  {
+    "type": "p",
+    "html": "First, the platform’s gateway check feels like authorization. It confirms the caller belongs to the installation, which is true for every user in the workspace, including the lowest-privileged one. Developers read that as “the caller is allowed”."
+  },
+  {
+    "type": "p",
+    "html": "Second, developers often test as an admin. Every call succeeds with either identity, so the two code paths are indistinguishable until someone tries as a viewer."
+  },
+  {
+    "type": "p",
+    "html": "Third, the app identity is convenient. Calling the platform as the app means you don’t have to worry about the user’s token expiring mid-flow, and you don’t hit a 403 on a permission the user lacks. A 403 here is the system working. Switching to the app identity to make it go away turns a correct refusal into a feature."
+  },
+  {
+    "type": "p",
+    "html": "Norm Hardy described this in 1988, in the paper that gave the class its name: a compiler with authority to write to a billing file was handed a filename by a user, and it used its own authority to write there. The details have changed; the structure hasn’t. CWE-441 (Unintended Proxy or Intermediary, a.k.a. Confused Deputy) is the modern label, and it often sits next to CWE-639 (Authorization Bypass Through User-Controlled Key), because the user-controlled key is how the user steers the deputy."
+  },
+  {
+    "type": "h2",
+    "html": "Questions worth asking about any app backend"
+  },
+  {
+    "type": "p",
+    "html": "These are review questions, not results from a specific test."
+  },
+  {
+    "type": "ul",
+    "html": "<li>For each handler: which identity does the platform call use? If it’s the app’s, where is the caller’s permission checked against the object in the request?</li><li>Is the check done on the object that is actually acted on, or on a parent, a project, or the app’s own installation?</li><li>Does the handler take an id from the body or the URL and act on it directly? Treat it like any other object reference (OWASP API1, BOLA).</li><li>Does the handler cause something that another component performs later: a link, a queue message, a rule that fires? Whose authority does that second step run under, and was the check done before or after the state change?</li><li>Where is the “who did this” recorded? If the audit log shows the app for every action, it can’t tell you which user asked.</li>"
+  },
+  {
+    "type": "p",
+    "html": "For testing, the cheapest setup is two accounts: one that can see the object, one that can’t. Run the same request as both and compare. Use a harmless marker, such as a file with a recognisable name, and look at who the platform says did it. If the low-privilege user’s request succeeds and the author is the app, the check you’re looking at is the app’s, not the user’s."
+  },
+  {
+    "type": "h2",
+    "html": "Fixes that tend to hold"
+  },
+  {
+    "type": "p",
+    "html": "The most robust fix is to stop using the app identity for work the user is requesting. Call the platform as the user, so the platform makes the permission decision and the app doesn’t have to re-implement it:"
+  },
+  {
+    "type": "pre",
+    "html": "export async function createShareLink(req) {<br>  const { itemId } = req.body;<br><br>  // Platform evaluates the *caller's* permissions.<br>  const item = await platform.asUser(req.callerToken).getItem(itemId);<br>  if (!item) return { status: 404 };     // same answer for &quot;missing&quot; and &quot;forbidden&quot;<br><br>  const link = await signLink({ itemId, userId: req.callerId, ttl: &quot;1h&quot; });<br>  return { status: 200, link };<br>}"
+  },
+  {
+    "type": "p",
+    "html": "Two details in that snippet matter. The same 404 for “doesn’t exist” and “you can’t see it” removes the existence oracle; the confirmation that an object exists was part of the finding in the first shape. And binding the link to the user and a short lifetime keeps a minted capability from becoming a bearer token for anyone who gets hold of it."
+  },
+  {
+    "type": "p",
+    "html": "When the app genuinely has to act with its own authority, such as a scheduled job or an automation rule, check the caller yourself first and make the app’s action as narrow as the check:"
+  },
+  {
+    "type": "pre",
+    "html": "async function requestAutomatedAction(req) {<br>  const { itemId } = req.body;<br><br>  // 1. Does the *caller* have the right the automation will use?<br>  const allowed = await platform<br>    .asUser(req.callerToken)<br>    .can(&quot;item.change&quot;, itemId);<br>  if (!allowed) return { status: 403 };<br><br>  // 2. Record who asked, so the app's action can be traced to a person.<br>  await store.put(`auto-action:${itemId}`, { requestedBy: req.callerId });<br>  return { status: 202 };<br>}"
+  },
+  {
+    "type": "p",
+    "html": "The automation itself should re-check at execution time. A state flag set earlier tells you somebody once wanted this; it does not tell you they are still allowed to want it."
+  },
+  {
+    "type": "p",
+    "html": "Finally, give the app identity the least scope the product can work with. A viewer-triggered action that can only add a note is a smaller problem than one that can change the underlying content. It won’t fix the bug, but it limits what the next one is worth."
+  },
+  {
+    "type": "h2",
+    "html": "One thing for reporters"
+  },
+  {
+    "type": "p",
+    "html": "The impact of these bugs is easy to overstate. The app’s authority is large, so it’s tempting to describe the worst thing the app <em>could</em> do. What I found works better is to prove the single thing you can do, with a marker that is obviously yours, and describe the rest as the reach of the app’s permissions without claiming you used it. In the one report where the vendor and I were explicit about what was and wasn’t shown (a blind write, no read), the vendor’s response stayed on the missing check instead of arguing about reach."
+  },
+  {
+    "type": "h2",
+    "html": "References"
+  },
+  {
+    "type": "ol",
+    "html": "<li>Hardy, N. (1988). The Confused Deputy (or why capabilities might have been invented). ACM SIGOPS Operating Systems Review 22(4), 36–38. <a href=\"https://doi.org/10.1145/54289.871709\" rel=\"noreferrer\">https://doi.org/10.1145/54289.871709</a></li><li>MITRE. CWE-441: Unintended Proxy or Intermediary (‘Confused Deputy’). <a href=\"https://cwe.mitre.org/data/definitions/441.html\" rel=\"noreferrer\">https://cwe.mitre.org/data/definitions/441.html</a></li><li>MITRE. CWE-639: Authorization Bypass Through User-Controlled Key. <a href=\"https://cwe.mitre.org/data/definitions/639.html\" rel=\"noreferrer\">https://cwe.mitre.org/data/definitions/639.html</a></li><li>OWASP. Top 10:2021, A01 Broken Access Control. <a href=\"https://owasp.org/Top10/A01_2021-Broken_Access_Control/\" rel=\"noreferrer\">https://owasp.org/Top10/A01_2021-Broken_Access_Control/</a></li><li>OWASP. API Security Top 10 (2023), API1 Broken Object Level Authorization. <a href=\"https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/\" rel=\"noreferrer\">https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/</a></li><li>OWASP. API Security Top 10 (2023), API5 Broken Function Level Authorization. <a href=\"https://owasp.org/API-Security/editions/2023/en/0xa5-broken-function-level-authorization/\" rel=\"noreferrer\">https://owasp.org/API-Security/editions/2023/en/0xa5-broken-function-level-authorization/</a></li><li>OWASP Cheat Sheet Series. Authorization Cheat Sheet. <a href=\"https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html\" rel=\"noreferrer\">https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html</a></li>"
+  },
+  {
+    "type": "p",
+    "html": "<em>Written by Adil Burak</em>"
+  }
+]

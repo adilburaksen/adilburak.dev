@@ -1,0 +1,202 @@
+[
+  {
+    "type": "p",
+    "html": "Products that let people run templates, macros, or little preview scripts usually put that work in a Web Worker or a sandboxed iframe. That’s a good instinct. A worker has no DOM and no cookies. A sandboxed iframe, if you leave allow-same-origin off, sits in an opaque unique origin and cannot reach the parent page. I've watched teams stop at that point and call the feature safe."
+  },
+  {
+    "type": "p",
+    "html": "The isolation only covers the place that produced the string. It does not travel with the string. If the parent application later takes that HTML and inserts it into its own document, the browser parses it in the application origin, with the user’s session and the rest of the page’s JavaScript. The sandbox never got a vote on the step that matters."
+  },
+  {
+    "type": "p",
+    "html": "This is a stored XSS problem wearing a sandbox label. I’ve reported the pattern; in the case I have in mind, it was fixed. I’m not writing about that product. The walk-through below uses a made-up app, Ledgerly, on app.example.test, so I can show the data flow without describing anyone's real host, API, or UI."
+  },
+  {
+    "type": "h2",
+    "html": "The comforting architecture"
+  },
+  {
+    "type": "p",
+    "html": "Ledgerly is a team workspace. People attach small “views” to a record: a snippet that turns row data into a status card or a formatted note. The snippet is deliberately kept away from the main page. A typical runner looks like this:"
+  },
+  {
+    "type": "pre",
+    "html": "const worker = new Worker(&quot;/macros/runner.js&quot;, { type: &quot;module&quot; });worker.postMessage({<br>  source: record.macroSource,<br>  rows: record.rows,<br>});"
+  },
+  {
+    "type": "p",
+    "html": "Sometimes the same job is handed to an iframe with sandbox=&quot;allow-scripts&quot; and a runner document that is, on paper, sealed off from the parent. Both setups do real work. The worker cannot touch document. The iframe, without allow-same-origin, cannot read the parent's DOM or the parent's cookies. If the result stayed there — if Ledgerly displayed the preview <em>inside</em> that frame, or on a separate origin such as preview.example.test — the design would hold."
+  },
+  {
+    "type": "p",
+    "html": "The last step is where it usually breaks."
+  },
+  {
+    "type": "h2",
+    "html": "The last assignment"
+  },
+  {
+    "type": "p",
+    "html": "The runner finishes and posts a message back. The payload looks ordinary: a title, maybe some metadata, and a field named html. A renderer on app.example.test listens for that message and paints the preview into the page it already has open."
+  },
+  {
+    "type": "pre",
+    "html": "worker.onmessage = (event) =&gt; {<br>  const result = event.data;<br>  const preview = document.querySelector(&quot;#preview&quot;);<br>  preview.innerHTML = result.html;<br>};"
+  },
+  {
+    "type": "p",
+    "html": "That single assignment is the bug. innerHTML parses the string in the parent document. Anything the HTML parser will honor now runs as Ledgerly, not as the worker. The origin of the insertion is the origin that matters, not the origin of the code that built the string."
+  },
+  {
+    "type": "p",
+    "html": "A reviewer does not need a dramatic payload to show this. A marker is enough:"
+  },
+  {
+    "type": "pre",
+    "html": "// Macro output used only as a marker, not as an exploit.<br>// If the parent paints this as bold, in the application<br>// document, the result has left isolation.<br>function renderStatus() {<br>  return { html: &quot;Status: &lt;b&gt;injected&lt;/b&gt;&quot; };<br>}"
+  },
+  {
+    "type": "p",
+    "html": "If “injected” shows up bold in the main application chrome, styled like the rest of the page and sitting outside any iframe, the sandbox is no longer the boundary. That is the finding. You can stop there and talk to the developer. You do not need to demonstrate session theft or data exfiltration to prove the class."
+  },
+  {
+    "type": "p",
+    "html": "The same hole appears with outerHTML, insertAdjacentHTML, document.write, jQuery's .html(), a framework helper that sets element.innerHTML, and React's dangerouslySetInnerHTML. DOMParser.parseFromString followed by adopting those nodes into the live document is the same sink with an extra step. If the nodes end up in the parent tree, the parent origin owns them."
+  },
+  {
+    "type": "h2",
+    "html": "Why the sandbox does not follow the output"
+  },
+  {
+    "type": "p",
+    "html": "The mix-up is almost always a category error. People talk about “sandboxed HTML” as if a string could carry a privilege level. It can’t. A browsing context can be sandboxed. A worker can be denied access to a document. A string is just a string. The browser decides what that string means at the moment something trusted — the parent page — feeds it to a parser."
+  },
+  {
+    "type": "p",
+    "html": "<a href=\"https://html.spec.whatwg.org/multipage/iframe-embed-object.html#attr-iframe-sandbox\" rel=\"noreferrer\">WHATWG’s HTML Standard</a> and <a href=\"https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/iframe#sandbox\" rel=\"noreferrer\">MDN’s iframe documentation</a> are explicit about what sandbox actually restricts: the nested browsing context. Flags like allow-scripts and allow-same-origin change what that nested context may do. They say nothing about a copy of its output pasted somewhere else."
+  },
+  {
+    "type": "p",
+    "html": "Two details are worth keeping in mind, because they show up in otherwise careful designs."
+  },
+  {
+    "type": "p",
+    "html": "First, sandbox=&quot;allow-scripts allow-same-origin&quot; on a frame that is served from the application origin is not a sandbox in any useful sense. Scripts run, and they run same-origin with the parent. The flags cancel each other out. MDN warns about this combination for a reason."
+  },
+  {
+    "type": "p",
+    "html": "Second, storing the HTML and rendering it later does not make it safer. If Ledgerly saves result.html on the record and a teammate opens that record tomorrow, or a notification view renders the same field, you have stored XSS. The person who hits the sink may not be the person who edited the macro. <a href=\"https://portswigger.net/web-security/cross-site-scripting/dom-based\" rel=\"noreferrer\">PortSwigger's DOM XSS material</a> is about sources and sinks in the page itself; this class is the same idea with an extra hop. The source is &quot;output of an isolated engine,&quot; which looks trustworthy in a code review, and the sink is still in the application origin."
+  },
+  {
+    "type": "h2",
+    "html": "How I look for it"
+  },
+  {
+    "type": "p",
+    "html": "I start with the data flow, not with a payload."
+  },
+  {
+    "type": "p",
+    "html": "I look for the isolated execution: a Worker constructor, an iframe with a sandbox attribute, a same-origin &quot;macro engine,&quot; a server-side renderer that returns HTML for a preview. Then I follow the result. Is the contract a structured object — a title, a list of strings, a set of numbers — or is it a blob of markup?"
+  },
+  {
+    "type": "p",
+    "html": "If it is markup, I search the parent for the sinks above. I also search for delayed ones: a field written to storage and read by a different screen, an export, a share view, a mobile webview. The interesting question is not “does this worker have a DOM?” It is “does any document at the application origin ever treat this string as HTML?”"
+  },
+  {
+    "type": "p",
+    "html": "When I want a clean demonstration, I use the bold marker. If I need to show that the node is really in the parent tree, the element inspector is enough: the &lt;b&gt; sits under #preview, in the application's document, not inside the runner frame."
+  },
+  {
+    "type": "h2",
+    "html": "Impact, in plain terms"
+  },
+  {
+    "type": "p",
+    "html": "Once the markup runs in the app origin, it can do what the user’s browser can do on that origin. It can call the same APIs the page calls, change records the user is allowed to change, and present UI that looks like Ledgerly. If the result was saved, anyone who later opens the view is exposed, including people who never touched the macro."
+  },
+  {
+    "type": "p",
+    "html": "That is already a serious integrity problem in a shared workspace. I’m deliberately not reciting exploit recipes. The architecture is the point: a boundary that does not contain the output is not a boundary."
+  },
+  {
+    "type": "h2",
+    "html": "Fixes that actually hold"
+  },
+  {
+    "type": "p",
+    "html": "The cleanest fix is not to take HTML out of the sandbox. Keep the preview in a nested context that cannot reach the parent, or put it on a dedicated origin such as preview.example.test."
+  },
+  {
+    "type": "pre",
+    "html": "function paintPreview(result) {<br>  const frame = document.querySelector(&quot;#preview-frame&quot;);<br>  // Opaque unique origin. No scripts, forms, or top-level navigation.<br>  frame.setAttribute(&quot;sandbox&quot;, &quot;&quot;);<br>  frame.srcdoc = result.html;<br>}"
+  },
+  {
+    "type": "p",
+    "html": "An empty sandbox attribute is strict, and for a static preview that is usually what you want. If the preview genuinely needs scripts, do not add allow-same-origin on a same-origin frame. Serve it from a separate origin and keep the sandbox tight: no allow-top-navigation, no allow-popups unless you have a specific reason, and a narrow CSP on that origin (base-uri, form-action, and a locked-down script-src). The parent should talk to it only through postMessage, with origin checks, and should never copy HTML back out."
+  },
+  {
+    "type": "p",
+    "html": "If the product does not need rich markup at all, drop HTML from the contract. Return data and build the DOM with safe APIs:"
+  },
+  {
+    "type": "pre",
+    "html": "worker.onmessage = (event) =&gt; {<br>  const { title, items } = event.data;<br>  const heading = document.createElement(&quot;h3&quot;);<br>  heading.textContent = title;<br>  const list = document.createElement(&quot;ul&quot;);<br>  for (const item of items) {<br>    const li = document.createElement(&quot;li&quot;);<br>    li.textContent = item;<br>    list.append(li);<br>  }<br>  preview.replaceChildren(heading, list);<br>};"
+  },
+  {
+    "type": "p",
+    "html": "textContent and createElement do not parse markup. A &lt;b&gt;injected&lt;/b&gt; string in title would show up as literal text, which is the correct failure mode."
+  },
+  {
+    "type": "p",
+    "html": "If you must insert HTML into the parent, sanitize it with a well-maintained library, and treat that as a second layer, not as permission to skip isolation. The <a href=\"https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html\" rel=\"noreferrer\">OWASP XSS Prevention Cheat Sheet</a> is blunt on this: untrusted data should not land in HTML sinks unsanitized, and output encoding or a sanitizer has to match the context."
+  },
+  {
+    "type": "p",
+    "html": "Then make the dangerous sinks hard to use by accident. <a href=\"https://developer.mozilla.org/en-US/docs/Web/API/Trusted_Types_API\" rel=\"noreferrer\">Trusted Types</a> exist for this. A policy is the only way to produce a TrustedHTML value, and innerHTML will refuse a raw string. Google's <a href=\"https://web.dev/articles/trusted-types\" rel=\"noreferrer\">walk-through of Trusted Types</a> is the practical version of the same idea: force every sink through a function you can audit, and enforce it with require-trusted-types-for 'script' in CSP."
+  },
+  {
+    "type": "pre",
+    "html": "const policy = trustedTypes.createPolicy(&quot;ledgerly-preview&quot;, {<br>  createHTML: (unsafe) =&gt; DOMPurify.sanitize(unsafe, {<br>    USE_PROFILES: { html: true },<br>  }),<br>});<br>preview.innerHTML = policy.createHTML(result.html);"
+  },
+  {
+    "type": "p",
+    "html": "CSP is a backstop, not a substitute for the architecture fix. A strict script-src (nonces or hashes, no unsafe-inline) will block many inline handlers and injected scripts. It will not save you from every markup injection, and it does nothing to restore a sandbox you already left."
+  },
+  {
+    "type": "p",
+    "html": "None of this changes the rule at the top. Treat worker and iframe output as untrusted input, the same way you treat a JSON field from an API. The runner’s isolation is a fact about the runner. It is not a fact about the string it returned."
+  },
+  {
+    "type": "h2",
+    "html": "A checklist"
+  },
+  {
+    "type": "p",
+    "html": "For developers:"
+  },
+  {
+    "type": "ul",
+    "html": "<li>Where does the preview actually run? Inspect the live document, not just the Worker or &lt;iframe&gt; that produced it.</li><li>Does any application-origin code assign runner output to innerHTML, outerHTML, insertAdjacentHTML, document.write, .html(), or dangerouslySetInnerHTML?</li><li>If HTML is required, is it confined to a sandboxed iframe or a separate origin, and never copied back into the parent?</li><li>If you set sandbox, did you avoid the allow-scripts plus allow-same-origin combination on a same-origin frame?</li><li>Is the message contract structured data when it can be, and rendered with textContent / createElement?</li><li>If a sanitizer is in play, is it a maintained library, applied at the sink, with a policy you can explain?</li><li>Are Trusted Types enforced, and is CSP strict enough to be a real backstop?</li>"
+  },
+  {
+    "type": "p",
+    "html": "For testers:"
+  },
+  {
+    "type": "ul",
+    "html": "<li>Follow the output from the isolated engine to every sink before you reach for a payload.</li><li>Start with a harmless marker such as &lt;b&gt;injected&lt;/b&gt;. Look at which document it landed in.</li><li>Save the view and open it as a second user, or on a different screen that also renders the field.</li><li>Check delayed paths: notifications, exports, share links, embedded views.</li><li>If the product claims the runner is sandboxed, treat that as a hypothesis about the producer, and test the consumer.</li>"
+  },
+  {
+    "type": "p",
+    "html": "The sandbox in these designs often did its job. The application then scooped the result back into the place the sandbox was there to protect. That last assignment is the one worth reading twice."
+  },
+  {
+    "type": "h2",
+    "html": "References"
+  },
+  {
+    "type": "ol",
+    "html": "<li>MDN, <a href=\"https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/iframe#sandbox\" rel=\"noreferrer\">&lt;iframe&gt; sandbox attribute</a></li><li>MDN, <a href=\"https://developer.mozilla.org/en-US/docs/Web/API/Trusted_Types_API\" rel=\"noreferrer\">Trusted Types API</a></li><li>OWASP, <a href=\"https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html\" rel=\"noreferrer\">Cross Site Scripting Prevention Cheat Sheet</a></li><li>WHATWG, <a href=\"https://html.spec.whatwg.org/multipage/iframe-embed-object.html#attr-iframe-sandbox\" rel=\"noreferrer\">HTML Standard: the </a><a href=\"https://html.spec.whatwg.org/multipage/iframe-embed-object.html#attr-iframe-sandbox\" rel=\"noreferrer\">iframe </a><a href=\"https://html.spec.whatwg.org/multipage/iframe-embed-object.html#attr-iframe-sandbox\" rel=\"noreferrer\">sandbox attribute</a></li><li>PortSwigger Web Security Academy, <a href=\"https://portswigger.net/web-security/cross-site-scripting/dom-based\" rel=\"noreferrer\">DOM-based XSS</a></li><li>web.dev (Google), <a href=\"https://web.dev/articles/trusted-types\" rel=\"noreferrer\">Prevent DOM-based XSS with Trusted Types</a></li>"
+  }
+]

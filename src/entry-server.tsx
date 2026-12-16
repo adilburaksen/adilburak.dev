@@ -1,19 +1,14 @@
-import { renderToString } from 'react-dom/server';
+import { Writable } from 'node:stream';
+import { renderToPipeableStream } from 'react-dom/server';
 import App from './App';
 import { getMeta, RouteMeta } from './seo';
-import { NOT_FOUND_PATH } from './router';
+import { NOT_FOUND_PATH, ROUTES } from './router';
+import { articles } from './articles';
 
-/** Routes to prerender → their output paths under dist/. */
-export const PRERENDER_ROUTES: { path: string; out: string }[] = [
-  { path: '/', out: 'index.html' },
-  { path: '/about/', out: 'about/index.html' },
-  { path: '/writing/', out: 'writing/index.html' },
-  { path: '/projects/', out: 'projects/index.html' },
-  { path: '/disclosures/', out: 'disclosures/index.html' },
-  { path: '/netrunner/', out: 'netrunner/index.html' },
-];
+export const PRERENDER_ROUTES = [...ROUTES, ...articles.keys()].map(path => ({
+  path, out: path.slice(1) + 'index.html',
+}));
 
-/** The catch-all 404 document Netlify serves for unmatched paths. */
 export const NOT_FOUND_OUT = { path: NOT_FOUND_PATH, out: '404.html' };
 
 export interface RenderResult {
@@ -21,11 +16,21 @@ export interface RenderResult {
   meta: RouteMeta;
 }
 
-/**
- * Render a route to hydration-ready HTML plus its per-route metadata. Called at
- * build time by scripts/prerender.mjs; the client hydrates the same App.
- */
-export function render(path: string): RenderResult {
-  const html = renderToString(<App initialPath={path} />);
-  return { html, meta: getMeta(path) };
+// Wait for the selected, lazy-loaded route before writing the document.
+// Search engines and readers without JavaScript get the complete article.
+export function render(path: string): Promise<RenderResult> {
+  return new Promise((resolve, reject) => {
+    const chunks: Buffer[] = [];
+    const output = new Writable({
+      write(chunk, _encoding, done) { chunks.push(chunk); done(); },
+    });
+    output.once('error', reject);
+    output.once('finish', () => resolve({
+      html: Buffer.concat(chunks).toString('utf8'), meta: getMeta(path),
+    }));
+    const stream = renderToPipeableStream(<App initialPath={path} />, {
+      onAllReady() { stream.pipe(output); },
+      onError: reject,
+    });
+  });
 }

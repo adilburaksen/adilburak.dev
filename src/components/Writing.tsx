@@ -15,7 +15,7 @@ export default function Writing() {
 
   return (
     <>
-      <PageIntro title="Writing" meta="Notes on security, software, and life. Published on Medium." />
+      <PageIntro title="Writing" meta="Notes on security, software, and life." />
       <div className="archive-tools">
         <div className="post-search">
           <Search size={18} aria-hidden="true"/>

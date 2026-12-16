@@ -1,0 +1,362 @@
+[
+  {
+    "type": "h2",
+    "html": "What happens when autonomous intelligence evolves faster than the infrastructure designed to contain it?"
+  },
+  {
+    "type": "p",
+    "html": "Over the last few days, I’ve been reading discussions about AGI, recursive self-improvement, multi-agent systems and AI swarms. Almost every conversation eventually revolves around the intelligence itself: how capable the next model will be, when we might reach AGI, whether AI can recursively improve itself, or what happens when agents begin creating and coordinating other agents."
+  },
+  {
+    "type": "p",
+    "html": "All of these are valid questions, but I keep coming back to another part of the equation. What is all of this intelligence actually running on?"
+  },
+  {
+    "type": "p",
+    "html": "The more I think about it, the stranger the situation becomes. We are building increasingly autonomous intelligence on top of computing abstractions created during an era when autonomous software actors simply did not exist. Instead of reconsidering those abstractions from first principles, we mostly continue adding layers to them."
+  },
+  {
+    "type": "h2",
+    "html": "Intelligence changed. The machine underneath it evolved incrementally."
+  },
+  {
+    "type": "p",
+    "html": "Computers today are almost unrecognizable compared with computers from several decades ago, yet many of the conceptual boundaries remain familiar. We still think in terms of CPUs, memory, storage, operating systems, networks and applications. GPUs were added to that picture, eventually evolving from graphics processors into massively parallel compute engines. Then came TPUs, NPUs, Neural Engines, Tensor Cores and other specialized accelerators."
+  },
+  {
+    "type": "p",
+    "html": "The implementations have changed enormously, but the larger abstraction has remained surprisingly recognizable. We keep creating increasingly specialized computational units without necessarily reconsidering the structure surrounding them."
+  },
+  {
+    "type": "p",
+    "html": "This made me wonder what would happen if we designed a computer from scratch today, already knowing that AI-driven and increasingly autonomous computation would become one of its primary workloads. Would we still organize the machine in the same way?"
+  },
+  {
+    "type": "p",
+    "html": "I don’t mean replacing the CPU with a GPU. CPUs and GPUs are optimized for different computational characteristics. Control flow, branching and latency-sensitive general-purpose execution are fundamentally different from massively parallel numerical computation. Simply replacing one with the other misses the point."
+  },
+  {
+    "type": "p",
+    "html": "What interests me is one level higher. Why should either one necessarily define the conceptual center of the machine?"
+  },
+  {
+    "type": "p",
+    "html": "Perhaps CPUs, GPUs, NPUs and whatever accelerators come next should increasingly become execution resources underneath a more general orchestration architecture. Such a layer could decide where computation happens, which resources it receives, what context it requires, which security boundaries apply and what it is allowed to communicate with. The CPU wouldn’t disappear, and neither would the GPU. Their position in the abstraction would change."
+  },
+  {
+    "type": "p",
+    "html": "They become execution resources. Something else becomes the coordinator."
+  },
+  {
+    "type": "h2",
+    "html": "Maybe the operating system abstraction needs to change too"
+  },
+  {
+    "type": "p",
+    "html": "This naturally leads to the operating system. Today an AI agent is essentially something we add on top of an existing software stack. The operating system does not fundamentally understand the concept of an “agent.” It understands processes, threads, memory, files, sockets, users and permissions."
+  },
+  {
+    "type": "p",
+    "html": "We can add containers for isolation, IAM systems for identity, security products for policy enforcement and agent frameworks for orchestration. But these are still layers surrounding abstractions that were never designed around software behaving as an autonomous actor."
+  },
+  {
+    "type": "p",
+    "html": "An increasingly capable agent differs from a traditional process in an important way. A process executes instructions that already exist. An agent can increasingly participate in deciding which instructions should exist in the first place. It can receive an objective, reason about it, choose a tool, call an API, write code, execute that code, observe the result, change its strategy and delegate part of the problem elsewhere."
+  },
+  {
+    "type": "p",
+    "html": "That starts looking less like conventional application execution and more like an actor operating inside a computational environment."
+  },
+  {
+    "type": "p",
+    "html": "This raises a question I find increasingly interesting: why should agent scheduling, identity, delegation, provenance and capability enforcement remain entirely application-level concepts? If autonomous agents become common enough, perhaps some of these concepts eventually belong much deeper in the computing stack."
+  },
+  {
+    "type": "p",
+    "html": "I don’t know exactly what that operating environment should look like. That is part of the reason I think the question is worth asking."
+  },
+  {
+    "type": "h2",
+    "html": "Then I started thinking about TCP/IP"
+  },
+  {
+    "type": "p",
+    "html": "The Internet wasn’t designed for autonomous AI. That statement sounds obvious, but I think its implications are easy to underestimate."
+  },
+  {
+    "type": "p",
+    "html": "TCP/IP fundamentally does not care whether the entity communicating through it is a human using a browser, a backend service, a script, a bot or an autonomous reasoning system. Historically, that was fine. Humans initiated most consequential actions, while software generally operated within execution paths and objectives that had been explicitly implemented by humans."
+  },
+  {
+    "type": "p",
+    "html": "Now imagine millions of autonomous software actors capable of reasoning, communicating, authenticating, using tools, calling APIs, executing code and delegating work. Some of them may coordinate with other agents, and some may eventually create additional agents with relatively little human involvement."
+  },
+  {
+    "type": "p",
+    "html": "Yet we are connecting all of them to essentially the same Internet we built for humans and conventional software."
+  },
+  {
+    "type": "p",
+    "html": "That feels like an architectural mismatch."
+  },
+  {
+    "type": "h2",
+    "html": "What if there were an “IPv8 for AI”?"
+  },
+  {
+    "type": "p",
+    "html": "I don’t literally mean IPv8. I use that phrase as a thought experiment."
+  },
+  {
+    "type": "p",
+    "html": "Imagine that when autonomous AI systems started becoming practical, instead of simply connecting them to existing infrastructure, we had designed an AI-native networking and identity layer. It would not necessarily replace TCP/IP. It could exist above or alongside existing protocols."
+  },
+  {
+    "type": "p",
+    "html": "The important distinction would be that an autonomous actor becomes a <strong>first-class entity</strong> within the infrastructure."
+  },
+  {
+    "type": "p",
+    "html": "An agent could have a cryptographically verifiable identity. Its authority could be explicit, its capabilities could have a defined lifetime, its origin could be traceable, and its actions could carry provenance. Even its ability to delegate authority could itself be constrained."
+  },
+  {
+    "type": "p",
+    "html": "Instead of the infrastructure understanding only something conceptually similar to 192.0.2.42 → API, it could understand Human → Agent A → Agent B → Tool → Resource. The network itself does not necessarily need to “understand AI.” What matters is that the control plane understands autonomous identity, authority and delegation."
+  },
+  {
+    "type": "h2",
+    "html": "Agent lineage may become as important as agent identity"
+  },
+  {
+    "type": "p",
+    "html": "Suppose I authorize Agent A to perform a task. Agent A decides that part of the task should be delegated and creates Agent B. Agent B then creates Agent C, which invokes a tool that eventually accesses production infrastructure."
+  },
+  {
+    "type": "p",
+    "html": "At that point, traditional identity questions are no longer sufficient. Knowing “who” Agent C is matters, but I also want to know where it came from, who originally authorized the chain, why B and C were created, which capabilities they inherited, which capabilities were removed during delegation and whether they were permitted to delegate those capabilities again."
+  },
+  {
+    "type": "p",
+    "html": "I would also want to know what actions that lineage has already performed and, perhaps more importantly, how revocation works. Can I revoke C without affecting B? Can I revoke B and automatically invalidate C? If I revoke the original authorization granted to A, can the entire descendant tree be terminated? Afterward, can I reconstruct the complete delegation chain and determine exactly why each action was permitted?"
+  },
+  {
+    "type": "p",
+    "html": "This turns authorization from a relatively simple relationship into a graph."
+  },
+  {
+    "type": "pre",
+    "html": "Human<br>  │<br>  ▼<br>Agent A<br>  │<br>  ├── capability X ──► Agent B<br>  │                      │<br>  │                      ├──► Agent C<br>  │                      │      │<br>  │                      │      └──► Tool ──► Resource<br>  │                      │<br>  │                      └──► Agent D<br>  │<br>  └── capability Y ──► API"
+  },
+  {
+    "type": "p",
+    "html": "Every edge in that graph can represent authority. That means every edge potentially becomes a security boundary, and perhaps every edge should therefore be observable, constrainable and independently revocable."
+  },
+  {
+    "type": "h2",
+    "html": "Capabilities should probably become weaker as agents delegate them"
+  },
+  {
+    "type": "p",
+    "html": "There is another implication to this model. Suppose Agent A has five capabilities: {read, write, deploy, search, execute}. If A creates Agent B for a narrowly defined research task, there is little reason for B to automatically inherit everything A can do. Perhaps B receives only {read, search}. If B then creates Agent C for an even narrower task, C might receive only {read}."
+  },
+  {
+    "type": "p",
+    "html": "Authority would naturally attenuate as it moves through the delegation graph unless an external policy explicitly permits otherwise."
+  },
+  {
+    "type": "p",
+    "html": "This resembles capability-based security much more than simply giving every new agent another API token. It also introduces another dimension that I think will become increasingly important: time."
+  },
+  {
+    "type": "p",
+    "html": "An agent created to perform a five-minute task probably does not need an identity or credentials that remain valid for six months. Its identity could be ephemeral, its permissions could expire, its execution environment could disappear and its descendants could be invalidated alongside it. Authority could potentially be bound not only to identity, but also to a particular objective and execution context."
+  },
+  {
+    "type": "p",
+    "html": "At this point, AI architecture and security architecture begin becoming the same conversation."
+  },
+  {
+    "type": "h2",
+    "html": "The model should not be responsible for policing itself"
+  },
+  {
+    "type": "p",
+    "html": "A surprising amount of AI safety discussion eventually reaches some variation of the same question: how do we make the model behave correctly?"
+  },
+  {
+    "type": "p",
+    "html": "Obviously that matters, but I don’t think the model should ever become the sole authority responsible for enforcing the boundaries placed on itself."
+  },
+  {
+    "type": "p",
+    "html": "If I tell an agent, “Never access production unless absolutely necessary,” I have given it an instruction. If production is cryptographically inaccessible to that agent unless an independent authorization condition is satisfied, I have created a control. Those are fundamentally different things."
+  },
+  {
+    "type": "p",
+    "html": "A probabilistic system can interpret policy, reason about context and decide what it believes should happen. The actual security boundary should exist outside that probabilistic reasoning whenever possible."
+  },
+  {
+    "type": "p",
+    "html": "<strong>The model reasons. The infrastructure constrains.</strong>"
+  },
+  {
+    "type": "p",
+    "html": "I think that separation becomes more important, not less, as models become increasingly autonomous."
+  },
+  {
+    "type": "h2",
+    "html": "We may not need AGI for any of this to become a problem"
+  },
+  {
+    "type": "p",
+    "html": "This is where I think some of the current discussion gets distracted. We tend to imagine the dangerous scenario as a superintelligence suddenly appearing and becoming uncontrollable. But consider something far less dramatic."
+  },
+  {
+    "type": "p",
+    "html": "Imagine one million agents. None of them is AGI. None is conscious, and none is dramatically more intelligent than a skilled human. They are simply competent systems capable of operating continuously, communicating with one another, using tools, authenticating to services, executing actions and delegating tasks at machine speed."
+  },
+  {
+    "type": "p",
+    "html": "That alone produces a fundamentally different computing environment."
+  },
+  {
+    "type": "p",
+    "html": "The systemic impact of such a system is therefore not determined by intelligence alone. I think it is more useful to reason about something like:"
+  },
+  {
+    "type": "p",
+    "html": "<strong>Systemic Risk ≈ Capability × Autonomy × Connectivity × Permissions × Replication × Speed</strong>"
+  },
+  {
+    "type": "p",
+    "html": "This is obviously not intended as a literal mathematical equation. It is a conceptual model."
+  },
+  {
+    "type": "p",
+    "html": "A moderately capable model with no external tools, network access or permissions is one thing. Give the same model access to infrastructure, credentials, APIs, other agents and the ability to perform thousands of consequential actions faster than a human organization can review them, and you have created a completely different system without increasing its intelligence at all."
+  },
+  {
+    "type": "p",
+    "html": "Intelligence is only one variable."
+  },
+  {
+    "type": "h2",
+    "html": "This also changes how I think about AGI"
+  },
+  {
+    "type": "p",
+    "html": "We often imagine AGI as something singular: one giant model, one machine or one system that eventually crosses some invisible threshold separating ordinary AI from general intelligence."
+  },
+  {
+    "type": "p",
+    "html": "Nature gives us reasons to at least question that intuition. A neuron is not intelligent, while a network of billions of neurons produces behavior we call intelligence. An individual ant has extremely limited capabilities, yet colonies can exhibit sophisticated collective behavior without anything resembling a central executive directing every action."
+  },
+  {
+    "type": "p",
+    "html": "None of this proves that connecting AI agents together will somehow spontaneously produce AGI. That would be a massive and unsupported leap. But it does suggest that looking exclusively for intelligence inside an individual model may eventually become insufficient."
+  },
+  {
+    "type": "p",
+    "html": "A sufficiently complex AI system may consist of models, agents, memory systems, tools, networks, feedback loops, delegation mechanisms, external environments, humans and other AI systems. At some point, interesting behavior may exist partly in the relationships between those components rather than being attributable to any single model."
+  },
+  {
+    "type": "p",
+    "html": "That brings me back to infrastructure. If intelligent behavior becomes increasingly distributed, security may need to reason about distributed authority as well."
+  },
+  {
+    "type": "h2",
+    "html": "We keep changing technology faster than we change abstractions"
+  },
+  {
+    "type": "p",
+    "html": "This pattern is not unique to AI. Computing rarely starts over from scratch. We build something that works, requirements change, and then we extend it. Another abstraction appears, followed by another compatibility layer, another security mechanism and another protocol."
+  },
+  {
+    "type": "p",
+    "html": "Usually, this is exactly the correct engineering decision. Replacing the Internet every decade would obviously be absurd, and backward compatibility has enormous economic and technical value. But architectural inertia has a cost as well."
+  },
+  {
+    "type": "p",
+    "html": "Sometimes technology changes enough that an abstraction stops describing reality particularly well. I wonder whether the concept of “software” itself is approaching such a transition."
+  },
+  {
+    "type": "p",
+    "html": "Historically, software was something humans wrote and machines executed. Increasingly, software can participate in determining what should happen next. It can reason about objectives, construct execution paths and interact with other systems in ways that were not individually specified by a developer beforehand."
+  },
+  {
+    "type": "p",
+    "html": "That is a subtle but enormous change."
+  },
+  {
+    "type": "p",
+    "html": "We may be moving from software primarily functioning as a passive instrument toward software increasingly behaving as an active participant. If that transition continues, identity, operating systems, networking and compute orchestration may eventually need to acknowledge it."
+  },
+  {
+    "type": "h2",
+    "html": "The part I find uncomfortable"
+  },
+  {
+    "type": "p",
+    "html": "AI systems are becoming increasingly dynamic. Their reasoning is dynamic, their tool selection is dynamic, their execution paths are dynamic, their communication is becoming dynamic and their delegation is becoming dynamic. Eventually, increasingly large portions of their own workflows may become dynamically generated as well."
+  },
+  {
+    "type": "p",
+    "html": "Infrastructure changes much more slowly, and humans change slower still. That creates an asymmetry. The thing operating inside the system becomes increasingly capable of adapting while the system responsible for controlling it remains comparatively static."
+  },
+  {
+    "type": "p",
+    "html": "Maybe existing abstractions will evolve sufficiently to handle this. Capability systems, workload identities, zero-trust architectures, hardware isolation and emerging agent protocols may solve much of the problem without requiring some dramatic reinvention of computing. I think that is entirely possible."
+  },
+  {
+    "type": "p",
+    "html": "But I don’t think we should simply assume that it will happen automatically."
+  },
+  {
+    "type": "p",
+    "html": "If autonomous systems eventually become capable of continuously reorganizing how they solve problems, the weakest component of the architecture may not necessarily be the intelligence."
+  },
+  {
+    "type": "p",
+    "html": "<strong>It may be everything surrounding it.</strong>"
+  },
+  {
+    "type": "h2",
+    "html": "Maybe we’re asking the wrong question"
+  },
+  {
+    "type": "p",
+    "html": "I don’t think we should stop asking when AGI will arrive. I don’t think we should stop researching alignment, and I certainly don’t think we should stop building more capable systems."
+  },
+  {
+    "type": "p",
+    "html": "But perhaps we should add another question to that discussion."
+  },
+  {
+    "type": "p",
+    "html": "What infrastructure would we have built if autonomous intelligence had already existed when modern computing was designed?"
+  },
+  {
+    "type": "p",
+    "html": "Would identity look the same? Would operating systems expose the same primitives? Would networking treat every software actor in the same way? Would CPU-centric orchestration still make sense? Would an agent simply be another application or process?"
+  },
+  {
+    "type": "p",
+    "html": "Perhaps more importantly, would authorization still primarily revolve around users, applications and services? Or would delegation be cryptographically traceable, permissions attenuate across agent generations, agent lineage become a native security primitive and entire delegation trees become independently revocable?"
+  },
+  {
+    "type": "p",
+    "html": "I don’t know the answers, and that is exactly the point."
+  },
+  {
+    "type": "p",
+    "html": "We are spending enormous amounts of effort designing increasingly capable intelligence. I think we should spend just as much time questioning the assumptions of the computational world underneath it."
+  },
+  {
+    "type": "p",
+    "html": "<strong>AI is becoming dynamic. Our infrastructure is still comparatively static.</strong>"
+  },
+  {
+    "type": "p",
+    "html": "I suspect the gap between those two will become one of the defining engineering problems of the next decade."
+  }
+]

@@ -113,6 +113,7 @@
 .spotlight article .text-link { margin-top: 19px; }
 
 .room-teaser { display: flex; align-items: start; position: relative; flex-direction: column; justify-content: center; color: white; isolation: isolate; overflow: hidden; background: #08081b; border-radius: 10px; min-height: 220px; padding: 4.5%; }
+.room-teaser picture { display: contents; }
 .room-teaser::before, .room-teaser img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -1; }
 .room-teaser img { object-position: 50% 45%; transition: transform .7s; }
 .room-teaser::before { content:''; background: linear-gradient(90deg,#07061cf7 5%,#0d082fa6 43%,transparent 76%); z-index: 0; }
@@ -153,6 +154,9 @@
   .section-heading .text-link { font-size: 13px; }
 }
 @media (max-width: 810px) {
+  /* The mobile files contain just the visible slice of the panorama. */
+  .home-page { --hero-image: url('/images/galata-day-mobile.webp'); }
+  [data-theme="dark"] .home-page { --hero-image: url('/images/galata-night-mobile.webp'); }
   .hero { padding-block: 42px 0; display: flex; flex-direction: column; align-items: start; }
   .hero-content { position: relative; }
   .hero h1 { font-size: min(12.1vw, 74px); margin: 18px 0 10px -.04em; }
@@ -168,7 +172,7 @@
     width: 100%;
     height: clamp(218px, 56vw, 370px);
     margin-top: 4px;
-    background: var(--hero-image) 94% 100% / 162% 97% no-repeat;
+    background: var(--hero-image) center bottom / 100% 97% no-repeat;
     mask-image: linear-gradient(transparent 3%, #0006 9%, black 30%);
   }
   .statistics { --size: clamp(32px,8.6vw,46px); display: grid; grid-template-columns: 1fr 1fr; gap: 24px 12px; padding-block: 26px; }

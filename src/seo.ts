@@ -1,5 +1,6 @@
 import { normalizePath, NOT_FOUND_PATH } from './router';
-import { ACKNOWLEDGMENTS } from './constants';
+import { ACKNOWLEDGMENTS, AUTHOR_FULL_NAME, AUTHOR_ALIAS, AUTHOR_PROFILE } from './constants';
+import { articles } from './articles';
 
 export const SITE_ORIGIN = 'https://adilburak.dev';
 
@@ -12,6 +13,7 @@ export interface RouteMeta {
   index: boolean;
   /** Open Graph type (defaults to 'website'). */
   ogType?: 'website' | 'article';
+  schema?: Record<string, unknown>;
 }
 
 const NAME_SUFFIX = 'Adil Burak Şen (0racLe)';
@@ -30,7 +32,7 @@ const DEFS: Record<string, { title: string; description: string; index?: boolean
   '/writing/': {
     title: `Writing — ${NAME_SUFFIX}`,
     description:
-      'Long-form writing on API security, the evolution of software, and reflection — published on Medium by Adil Burak (0racLe).',
+      'Read essays by Adil Burak Şen on application security, software architecture, artificial intelligence and life.',
   },
   '/projects/': {
     title: `Projects — ${NAME_SUFFIX}`,
@@ -56,11 +58,39 @@ const NOT_FOUND_META = {
   index: false,
 };
 
+const author = {
+  '@type': 'Person',
+  '@id': SITE_ORIGIN + '/about/#author',
+  name: AUTHOR_FULL_NAME,
+  alternateName: AUTHOR_ALIAS,
+  jobTitle: AUTHOR_PROFILE.role,
+  url: SITE_ORIGIN + '/about/',
+  sameAs: [AUTHOR_PROFILE.socials.github, AUTHOR_PROFILE.socials.linkedin, AUTHOR_PROFILE.socials.x],
+};
+
 export function getMeta(path: string): RouteMeta {
   if (path === NOT_FOUND_PATH) {
     return { ...NOT_FOUND_META, canonical: `${SITE_ORIGIN}/`, index: false };
   }
   const key = normalizePath(path);
+  const canonical = SITE_ORIGIN + key;
+  const entry = articles.get(key);
+  if (entry) {
+    const { post } = entry;
+    return {
+      title: post.title + ' — ' + AUTHOR_FULL_NAME,
+      description: post.summary,
+      canonical,
+      index: true,
+      ogType: 'article',
+      schema: {
+        '@context': 'https://schema.org', '@type': 'BlogPosting',
+        headline: post.title, description: post.summary, author,
+        datePublished: post.date, url: canonical, mainEntityOfPage: canonical,
+        keywords: post.tags, sameAs: post.externalLink,
+      },
+    };
+  }
   const def = DEFS[key];
   if (!def) {
     return { ...NOT_FOUND_META, canonical: `${SITE_ORIGIN}/`, index: false };
@@ -68,7 +98,13 @@ export function getMeta(path: string): RouteMeta {
   return {
     title: def.title,
     description: def.description,
-    canonical: `${SITE_ORIGIN}${key}`,
+    canonical,
+    schema: {
+      '@context': 'https://schema.org',
+      '@type': key === '/' ? 'WebSite' : key === '/about/' ? 'ProfilePage' : key === '/writing/' ? 'CollectionPage' : 'WebPage',
+      name: key === '/' ? 'adilburak.dev' : def.title, url: canonical,
+      ...(key === '/about/' ? { mainEntity: author } : { author }),
+    },
     index: def.index ?? true,
     ogType: 'website',
   };

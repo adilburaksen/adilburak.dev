@@ -12,12 +12,14 @@
 // Usage: node scripts/sync-writing.mjs
 // Env:   MEDIUM_FEED_URL (optional) overrides the default feed.
 
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readingBlocks } from './article-import.mjs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 const FEED_URL =
   process.env.MEDIUM_FEED_URL || 'https://medium.com/feed/@adilburaksen';
 const DATA_PATH = resolve('src/data/writing.json');
+const ARTICLE_DIR = resolve('src/data/articles');
 const MAX_TAGS = 3;
 const SUMMARY_MAX = 200;
 
@@ -117,6 +119,7 @@ function parseItems(xml) {
       summary: deriveSummary(block),
       tags: deriveTags(block),
       externalLink: link,
+      content: tag(block, 'content:encoded'),
     };
   });
 }
@@ -131,11 +134,23 @@ async function main() {
     existing.flatMap((p) => [p.externalLink, p.id].filter(Boolean).map((v) => v.toLowerCase()))
   );
 
-  const xml = await fetchFeed(FEED_URL);
+  const xml = process.argv[2] ? readFileSync(process.argv[2], 'utf8') : await fetchFeed(FEED_URL);
+  mkdirSync(ARTICLE_DIR, { recursive: true });
   const items = parseItems(xml).filter(isValid);
 
   const added = [];
-  for (const item of items) {
+  for (const { content, ...item } of items) {
+    if (!/^https:\/\/medium\.com\/@adilburaksen\//i.test(item.externalLink)) continue;
+    const post = existing.find(p => p.externalLink === item.externalLink) ?? item;
+    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(post.id)) continue;
+    const file = resolve(ARTICLE_DIR, post.id + '.json');
+    if (content && !existsSync(file)) {
+      const blocks = readingBlocks(content, post.title);
+      if (blocks.length && blocks.some(b => b.type === 'p')) {
+        writeFileSync(file, JSON.stringify(blocks, null, 2) + '\n');
+        console.log('sync-writing: archived', post.id, blocks.length, 'blocks');
+      }
+    }
     if (known.has(item.externalLink.toLowerCase()) || known.has(item.id.toLowerCase())) continue;
     known.add(item.externalLink.toLowerCase());
     known.add(item.id.toLowerCase());

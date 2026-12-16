@@ -22,3 +22,6 @@
   Cache-Control: public, max-age=604800
 /netrunner/*.webp
   Cache-Control: public, max-age=604800
+
+/images/*
+  Cache-Control: public, max-age=604800

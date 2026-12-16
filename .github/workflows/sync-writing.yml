@@ -29,13 +29,17 @@ jobs:
         with:
           node-version: '20'
 
-      - name: Sync writing.json from the Medium feed
+      - name: Install the feed parser
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Sync writing archive from the Medium feed
         run: node scripts/sync-writing.mjs
 
       - name: Open a PR if the archive changed
         run: |
           set -euo pipefail
-          if git diff --quiet -- src/data/writing.json; then
+          git add src/data/writing.json src/data/articles/
+          if git diff --cached --quiet; then
             echo "No changes; nothing to do."
             exit 0
           fi
@@ -44,7 +48,6 @@ jobs:
           git config user.email "actions@users.noreply.github.com"
 
           git checkout -B "$BRANCH"
-          git add src/data/writing.json
           git commit -m "content: sync Writing archive from Medium"
           git push --force-with-lease origin "$BRANCH"
 
@@ -53,7 +56,7 @@ jobs:
               --base main \
               --head "$BRANCH" \
               --title "content: sync Writing archive from Medium" \
-              --body $'New Medium post(s) detected and added to `src/data/writing.json`.\n\n**Review before merging** — the summary and tags are auto-derived from the feed and usually want a human touch (e.g. `AGI` vs `Agi`).'
+              --body $'New Medium entries or on-site articles are ready to review.\n\n**Review before merging** — the summary and tags are auto-derived from the feed and usually want a human touch (e.g. `AGI` vs `Agi`).'
           else
             echo "PR already open for $BRANCH; updated its branch."
           fi

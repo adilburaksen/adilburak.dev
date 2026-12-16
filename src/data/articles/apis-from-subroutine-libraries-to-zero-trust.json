@@ -1,0 +1,326 @@
+[
+  {
+    "type": "p",
+    "html": "<em>A deep dive into the evolution of APIs, from 1940s calling conventions to modern distributed security architectures.</em>"
+  },
+  {
+    "type": "p",
+    "html": "Today I’m going to talk about APIs — something we all use every day, whether we are technical or not, but rarely stop to ask: What exactly are they? How did they enter our lives? What kind of leverage did they give us? APIs have quietly shaped our habits, the software we use, and even how modern organizations build products."
+  },
+  {
+    "type": "p",
+    "html": "At the same time, this topic is personal: coming back to writing, I wanted to go beyond “having an opinion” and instead build a deeper understanding by researching the actual roots and technical evolutions. That’s how the idea of a blog series was born."
+  },
+  {
+    "type": "h2",
+    "html": "The Origin: What Need Created APIs?"
+  },
+  {
+    "type": "p",
+    "html": "While collecting information, I noticed that sources like Wikipedia mention the term emerging as early as the 1940s, but becoming more visible in the 1960s and 1970s. So what need created the space for this idea during that period?"
+  },
+  {
+    "type": "p",
+    "html": "The phrase <em>Application Program Interface</em> appears in a 1968 AFIPS conference context (often cited around work like <em>“Data structures and techniques for remote computer graphics”</em>). The authors were not using the term in a way that is fundamentally different from today: they used it to describe how an application interacts with the rest of a computer system. In practice, the core idea remained stable: <strong>you consume a needed capability as a service/contract rather than re-implementing the world.</strong>"
+  },
+  {
+    "type": "p",
+    "html": "Although the term shows up in multiple places and timelines, it becomes more clearly “a thing” in 1974 through C. J. Date’s database-focused discussion (e.g., <em>“The Relational and Network Approaches: Comparison of the Application Programming Interface”</em>). The point wasn’t REST or web APIs — it was engineering reality: comparing relational vs. network database models, and what their API designs do to the fragility or stability of systems. One recurring idea in this line of thinking is still relevant today: <strong>the lower-level and tighter the API coupling, the more brittle systems become.</strong>"
+  },
+  {
+    "type": "p",
+    "html": "During the same era, API thinking also shows up in database architecture frameworks such as ANSI/SPARC: “application programming interfaces” were discussed as distinct from other interfaces like query interfaces. By the late 1970s, experts started to observe that these interfaces could converge: a sufficiently capable application interface could support, and effectively subsume, multiple other interface styles. This shift helped APIs expand from “application programming” into a broader concept across software."
+  },
+  {
+    "type": "p",
+    "html": "By the 1990s, the open-access advocate and technology writer Carl Malamud pushed a pragmatic definition: an API as <strong>“a structured set of services”</strong> a programmer can use to perform specific tasks — not an abstract concept, but a production tool."
+  },
+  {
+    "type": "h2",
+    "html": "Before the Word: Subroutine Libraries as Proto-APIs"
+  },
+  {
+    "type": "p",
+    "html": "However, long before the word “API” stabilized in literature, the practice existed. In the late 1940s, Maurice Wilkes and David Wheeler’s work around EDSAC-style modular subroutine libraries looked like an early engineering form of APIs: reusable subroutines, cataloged calling conventions/contracts, and documented input/output rules."
+  },
+  {
+    "type": "h2",
+    "html": "System Calls: The First Real API Boundary"
+  },
+  {
+    "type": "p",
+    "html": "The real operational break came with operating systems. Application code could no longer access hardware directly; privileged operations (I/O, process control, memory allocation) had to be mediated. That need created the <strong>system call interface</strong>. What we can call “process-level APIs” formed exactly at the <strong>user-space ↔ kernel-space boundary</strong>: open(), read(), write(), fork() and similar calls became stable contracts. Hardware and driver details were hidden, while applications depended on a consistent interface."
+  },
+  {
+    "type": "figure",
+    "html": "<img src=\"/images/writing/api-history-1.png\" width=\"800\" height=\"500\" alt=\"Applications use system calls to reach kernel services and hardware.\" loading=\"lazy\">"
+  },
+  {
+    "type": "p",
+    "html": "This model delivered three concrete advantages:"
+  },
+  {
+    "type": "ul",
+    "html": "<li><strong>Abstraction:</strong> hides hardware/driver complexity.</li><li><strong>Portability:</strong> the same program can run across systems with minimal changes.</li><li><strong>Security:</strong> privileged actions are controlled by kernel policy.</li>"
+  },
+  {
+    "type": "p",
+    "html": "This practice later institutionalized with Unix and evolved into standardization efforts such as POSIX under IEEE — turning API contracts into a foundational mechanism for portability and controlled abstraction across systems."
+  },
+  {
+    "type": "h2",
+    "html": "Crossing Machine Boundaries: Distributed APIs"
+  },
+  {
+    "type": "p",
+    "html": "Once the “programming interface” idea escaped the single-machine boundary, it became a new problem: how do different machines, different languages, and different platforms call each other securely and predictably?"
+  },
+  {
+    "type": "p",
+    "html": "In the early 1990s, distributed systems tried to solve this using an object-oriented model. <strong>CORBA</strong> (1991, Object Management Group) became the symbolic example: IDL-defined contracts, ORB-based routing, and stub/skeleton code generation aimed to make remote object calls look like local method calls across languages and operating systems. But distributed systems reality (latency, partial failure, versioning complexity) exposed the fragility of this “remote ≈ local” abstraction. This lesson prepared the ground for message-based approaches — especially SOAP."
+  },
+  {
+    "type": "h2",
+    "html": "SOAP: Enterprise Contracts Over the Wire"
+  },
+  {
+    "type": "p",
+    "html": "SOAP emerged to standardize distributed calls over the network. SOAP 1.1 was published as a W3C Note in May 2000 with a well-defined author list (including Don Box and Dave Winer among others), and SOAP 1.2 later became a W3C standard as a messaging framework."
+  },
+  {
+    "type": "p",
+    "html": "SOAP is still alive today — but why? Its persistence is largely explained by three pillars:"
+  },
+  {
+    "type": "ul",
+    "html": "<li><strong>Strict contracts via WSDL:</strong> strongly typed service definitions, codegen, and enterprise integration.</li><li><strong>WS-* ecosystem:</strong> message-level security, addressing, reliability, and related enterprise requirements.</li><li><strong>Institutional investment:</strong> ESBs, legacy middleware chains, governance, and compliance processes.</li>"
+  },
+  {
+    "type": "p",
+    "html": "SOAP “protects itself” because replacing it is often not a refactor — it is an <strong>operational and regulatory re-architecture</strong>. In many organizations, a working, audited, governance-integrated contract ecosystem is too expensive to remove."
+  },
+  {
+    "type": "h2",
+    "html": "Why SOAP Created Friction at Scale"
+  },
+  {
+    "type": "p",
+    "html": "At the same time, SOAP standardized distributed calls while frequently treating HTTP as a carrier, not a semantic model — and that matters at internet scale. Before jumping to REST, the friction points are worth stating clearly:"
+  },
+  {
+    "type": "ul",
+    "html": "<li><strong>Protocol overhead:</strong> XML requirement, verbose envelopes, parsing cost, large payloads → latency/performance impact.</li><li><strong>Ignoring HTTP semantics:</strong> caching and idempotency are not naturally designed in; methods are often not used semantically.</li><li><strong>WS-* complexity:</strong> strong enterprise features, but harder interoperability, vendor dependence, and tooling-heavy workflows.</li>"
+  },
+  {
+    "type": "p",
+    "html": "Additionally, SOAP services were often function-centered (GetCustomer(), CreateInvoice(), etc.). This was effectively an extension of the distributed-object mindset. But pretending that a network call behaves like a local method call becomes brittle under latency, partial failure, and versioning pressure."
+  },
+  {
+    "type": "figure",
+    "html": "<img src=\"/images/writing/api-history-2.png\" width=\"900\" height=\"520\" alt=\"A timeline of APIs from early libraries to GraphQL and gRPC, comparing transport and contracts.\" loading=\"lazy\">"
+  },
+  {
+    "type": "h2",
+    "html": "REST: An Architectural Style, Not a Protocol"
+  },
+  {
+    "type": "p",
+    "html": "This is where Roy Fielding’s REST framing enters — not as an anti-SOAP manifesto, but as a different architectural answer: <strong>not functions but resources; not RPC but HTTP semantics; not stateful sessions but stateless interactions.</strong>"
+  },
+  {
+    "type": "p",
+    "html": "In 2000, Roy Fielding defined REST in his UC Irvine dissertation <em>Architectural Styles and the Design of Network-based Software Architectures</em>. REST was not introduced as a protocol or framework, but as an <strong>architectural style</strong>, and Fielding explicitly contrasts “network-based” interaction with traditional “library-based” APIs."
+  },
+  {
+    "type": "p",
+    "html": "In a library-based API, calls happen inside the same process; the contract is enforced by the compiler/runtime. In a network-based API, calls happen across the network; latency, caching, and partial failure become part of the architecture rather than edge cases. Fielding’s core claim is simple: <strong>the Web’s success is not accidental — it works at internet scale because HTTP/URI primitives are used under specific architectural constraints.</strong>"
+  },
+  {
+    "type": "h2",
+    "html": "The REST Constraints"
+  },
+  {
+    "type": "ol",
+    "html": "<li>Client–server separation</li><li>Stateless communication</li><li>Cacheability</li><li>Uniform interface</li><li>Layered system</li><li>(Optional) Code-on-demand</li>"
+  },
+  {
+    "type": "p",
+    "html": "The critical break is the <strong>uniform interface</strong>. Against SOAP’s function-centered model, REST argues for a <strong>resource-centered model</strong>. Representation matters more than “operations,” and HTTP methods (GET/POST/PUT/DELETE) should be used with their semantic meaning."
+  },
+  {
+    "type": "p",
+    "html": "REST was not designed as a political movement against SOAP. But for teams building internet-scale systems, it provided a simpler, HTTP-native and horizontally scalable model. That’s why web APIs — first XML, then increasingly JSON — saw widespread adoption through the 2000s, and “API” started to mean “web API” in everyday usage."
+  },
+  {
+    "type": "p",
+    "html": "This trend also accelerated through a commercial shift: large platforms began exposing APIs as growth engines. Salesforce and eBay are commonly cited as early movers in 2000, and Amazon’s Web Services launch in 2002 marks an early signal of the emerging <strong>“API economy.”</strong> APIs became not only integration tools, but ecosystem enablers."
+  },
+  {
+    "type": "h2",
+    "html": "REST in Practice: The Gap Between Theory and Reality"
+  },
+  {
+    "type": "p",
+    "html": "REST’s principles themselves did not change — the constraints remain the same. What changed is industry practice. Today, “REST API” often means “JSON over HTTP + resource-ish URLs.” But the strict differentiator of REST — a <strong>hypermedia-driven interaction model (HATEOAS)</strong> — is rare in practice. Without hypermedia, many services drift into “RPC over HTTP.”"
+  },
+  {
+    "type": "p",
+    "html": "Meanwhile, modern production systems still require strong contracts. OpenAPI and schema tooling meet that need, but they also introduce a deliberate trade-off: the REST ideal of loose coupling often becomes endpoint-level contract coupling for reliability, coordination at scale, and operational safety. This is not necessarily a failure — it’s a pragmatic engineering choice."
+  },
+  {
+    "type": "h2",
+    "html": "The Monolith: Rational Engineering, Not Romantic Architecture"
+  },
+  {
+    "type": "p",
+    "html": "So how did the Monolith model emerge?"
+  },
+  {
+    "type": "p",
+    "html": "A monolith is a single deployable, a single codebase, and a single runtime. This was not “romantic architecture,” but operational reality: deployment was expensive, CI/CD was immature or absent, containers did not exist, and automation was limited. Debugging in one place, staying inside a single transaction boundary, and preserving integrity around one database was rational engineering."
+  },
+  {
+    "type": "p",
+    "html": "<strong>What Monolith gave you:</strong>"
+  },
+  {
+    "type": "ul",
+    "html": "<li>Simple deployment</li><li>Local transaction guarantees</li><li>Single-point logging/debugging</li><li>Lower operational complexity</li>"
+  },
+  {
+    "type": "p",
+    "html": "But as systems and teams scaled, these advantages inverted. A single deploy pipeline became a single blast radius: even small changes could impact the whole product."
+  },
+  {
+    "type": "h2",
+    "html": "Microservices: Independent Deployment, Distributed Tax"
+  },
+  {
+    "type": "p",
+    "html": "This is where microservices motivation appears: independent deployment, team scaling, bounded contexts, language/runtime flexibility, and failure isolation. Fowler/Lewis commonly anchor microservices around the definition: <strong>independently deployable services.</strong>"
+  },
+  {
+    "type": "p",
+    "html": "<strong>Microservices successes:</strong>"
+  },
+  {
+    "type": "ul",
+    "html": "<li>Faster deployments, smaller blast radius</li><li>Targeted scaling (service-based)</li><li>Clearer domain ownership and parallel team velocity</li>"
+  },
+  {
+    "type": "p",
+    "html": "<strong>Microservices costs (“distributed system tax”):</strong>"
+  },
+  {
+    "type": "ul",
+    "html": "<li>Latency, partial failure, eventual consistency</li><li>Observability becomes mandatory (metrics + tracing + logging)</li><li>AuthN/AuthZ, secrets, policy, schema/version management multiply</li><li>If organizational boundaries are wrong, you get a <strong>distributed monolith</strong> (networked services that cannot be deployed independently)</li>"
+  },
+  {
+    "type": "figure",
+    "html": "<img src=\"/images/writing/api-history-3.png\" width=\"900\" height=\"480\" alt=\"A monolith shares one database and release pipeline. Microservices deploy separately with individual stores.\" loading=\"lazy\">"
+  },
+  {
+    "type": "h2",
+    "html": "Contract-Driven + Identity-Centric: Where Things Break"
+  },
+  {
+    "type": "p",
+    "html": "This shift makes two design styles dominant: <strong>contract-driven APIs</strong> (OpenAPI/IDL) and <strong>identity-centric architectures</strong> (OAuth/OIDC, JWT/scope). Both help standardize and accelerate development, but also create systemic risk when done wrong."
+  },
+  {
+    "type": "h2",
+    "html": "Contract-Driven + Identity-Centric API Risks"
+  },
+  {
+    "type": "ul",
+    "html": "<li>If the contract is wrong, codegen can spread the wrong behavior and create false confidence (misdesigned authZ becomes systemic).</li><li>In identity-centric systems, token/JWT/audience/scope mistakes can become mass-impact issues (one mistake affects many services).</li><li><strong>“AuthN exists” does not imply “AuthZ exists”</strong> — BOLA is the classic example and often a top risk class in API security.</li><li>OAuth/OIDC misuse (deprecated patterns, redirect/PKCE mistakes, bad client modeling) still happens in the field; OAuth 2.0 Security BCP (RFC 9700, Jan 2025) consolidates modern guidance and deprecations.</li>"
+  },
+  {
+    "type": "h2",
+    "html": "How to Handle It (Practical)"
+  },
+  {
+    "type": "ul",
+    "html": "<li><strong>Object-level authorization:</strong> enforce subject→object→action checks on every request (policy-as-code / ABAC).</li><li><strong>Token design:</strong> strict audience checks, minimal scopes, sender-constraining (mTLS/DPoP), short TTL + rotation.</li><li><strong>Contract security:</strong> OpenAPI + schema fuzzing + negative tests + runtime enforcement (gateway/service mesh).</li><li><strong>Align OAuth flows with OAuth BCP</strong>, especially separating mobile/web client concerns.</li>"
+  },
+  {
+    "type": "h2",
+    "html": "GraphQL and gRPC: New Trade-offs, Same Fundamentals"
+  },
+  {
+    "type": "p",
+    "html": "Alongside REST/HTTP, two additional directions became prominent in the 2010s: <strong>GraphQL</strong> and <strong>gRPC</strong>."
+  },
+  {
+    "type": "p",
+    "html": "<strong>GraphQL</strong> emerged at Facebook around 2012 from mobile performance problems and overfetch/underfetch. Lee Byron’s description frames it as a solution built for the News Feed use case, later generalized. The trade-off is clear: clients request exactly what they need (payload control), but query complexity, field-level authorization, caching, and observability become harder."
+  },
+  {
+    "type": "p",
+    "html": "<strong>gRPC</strong> emerged from Google’s RPC lineage as an HTTP/2-based, strongly typed RPC framework that was open-sourced in 2015. It is essentially “RPC done with modern transport and tooling,” aiming at efficient service-to-service communication."
+  },
+  {
+    "type": "h2",
+    "html": "The Modern Paradox: Simpler Interfaces, Complex Machinery"
+  },
+  {
+    "type": "p",
+    "html": "Here we hit a modern paradox: <strong>interfaces got simpler, architecture got more complex.</strong> HTTP/JSON, Protobuf, and schema tooling simplified the interface layer — but increased the number of components, trust boundaries, and the need for identity/policy/telemetry. The API surface got easier; the machinery required to secure and operate it grew."
+  },
+  {
+    "type": "figure",
+    "html": "<img src=\"/images/writing/api-history-4.png\" width=\"850\" height=\"450\" alt=\"Modern API interfaces simplify requests while infrastructure grows in complexity.\" loading=\"lazy\">"
+  },
+  {
+    "type": "h2",
+    "html": "Security: Short but Practical"
+  },
+  {
+    "type": "ul",
+    "html": "<li><strong>Don’t assume authZ is solved at the gateway:</strong> service-level authorization still matters (especially object-level authZ).</li><li><strong>Rate limiting is not only for DoS:</strong> it also limits brute force, enumeration, and token abuse.</li><li><strong>Observability is part of security:</strong> distributed tracing + security telemetry for abuse/anomaly signals.</li>"
+  },
+  {
+    "type": "h2",
+    "html": "GraphQL-Specific"
+  },
+  {
+    "type": "ul",
+    "html": "<li>Depth/complexity limits, persisted queries</li><li>Field-level authorization</li><li>Introspection hygiene in production</li>"
+  },
+  {
+    "type": "h2",
+    "html": "gRPC-Specific"
+  },
+  {
+    "type": "ul",
+    "html": "<li>mTLS + workload identity</li><li>Method-level authorization</li><li>Reflection/debug endpoint hygiene</li>"
+  },
+  {
+    "type": "h2",
+    "html": "Cloud-Native + Zero Trust API"
+  },
+  {
+    "type": "p",
+    "html": "Zero Trust shifts from perimeter thinking to <strong>continuous verification and resource-focused enforcement</strong>; NIST SP 800–207 formalizes this approach. The upside is reduced lateral movement (identity + policy + mTLS) and stronger centralized audit/policy. The downside is operational complexity, configuration risk, and developer friction (local dev/debug and identity lifecycle). Service mesh/sidecar layers can also introduce non-trivial performance overhead."
+  },
+  {
+    "type": "h2",
+    "html": "API Sprawl, Shadow APIs, Supply Chain Risk, and LLM Integrations"
+  },
+  {
+    "type": "p",
+    "html": "The modern problem is not only “more APIs,” but <strong>visibility and control</strong>: shadow/forgotten endpoints, internal ephemeral routes, and version debris degrade posture continuously. Supply chain-wise, producing SBOM/provenance is not enough; the hard part is enforcing it in CI/CD. And with LLM integrations, risk is usually in the system design rather than the model: least-privilege tool access, allowlists, schema validation, deterministic guards/policy enforcement, and human-in-the-loop for high-impact actions are the pragmatic mitigations."
+  },
+  {
+    "type": "h2",
+    "html": "References"
+  },
+  {
+    "type": "ol",
+    "html": "<li><strong>Ira W. Cotton &amp; Frank S. Greatorex Jr.</strong> — <em>“Data Structures and Techniques for Remote Computer Graphics”</em> — AFIPS Fall Joint Computer Conference, 1968.</li><li><strong>C. J. Date</strong> — <em>“The Relational and Network Approaches: Comparison of the Application Programming Interface”</em> — ACM SIGMOD Workshop, 1974.</li><li><strong>ANSI/X3/SPARC Study Group on Data Base Management Systems</strong> — <em>Interim Report</em> — FDT Bulletin 7(2), ACM, 1975.</li><li><strong>Maurice V. Wilkes, David J. Wheeler &amp; Stanley Gill</strong> — <em>The Preparation of Programs for an Electronic Digital Computer (EDSAC)</em> — Addison-Wesley, 1951.</li><li><strong>Carl Malamud</strong> — <em>Exploring the Internet: A Technical Travelogue</em> — Prentice Hall, 1993.</li><li><strong>Object Management Group</strong> — <em>CORBA Specification</em>, 1991 (and subsequent revisions).</li><li><strong>Don Box, David Ehnebuske, Gopal Kakivaya, Andrew Layman, Noah Mendelsohn, Henrik Frystyk Nielsen, Satish Thatte, Dave Winer</strong> — <em>Simple Object Access Protocol (SOAP) 1.1</em> — W3C Note, May 2000.</li><li><strong>W3C</strong> — <em>SOAP Version 1.2</em> — W3C Recommendation, 2003 (revised 2007).</li><li><strong>Roy T. Fielding</strong> — <em>Architectural Styles and the Design of Network-based Software Architectures</em> — Doctoral Dissertation, UC Irvine, 2000.</li><li><strong>IEEE</strong> — <em>POSIX (IEEE Std 1003.1)</em> — Portable Operating System Interface standard.</li><li><strong>Martin Fowler &amp; James Lewis</strong> — <em>“Microservices: A Definition of This New Architectural Term”</em> — martinfowler.com, 2014.</li><li><strong>Lee Byron</strong> — <em>“GraphQL: A Data Query Language”</em> — graphql.org blog, 2015.</li><li><strong>Google</strong> — <em>“gRPC: A High Performance, Open Source Universal RPC Framework”</em> — grpc.io, 2015 (open-sourced).</li><li><strong>OpenAPI Initiative</strong> — <em>OpenAPI Specification</em> — openapis.org.</li><li><strong>IETF</strong> — <em>OAuth 2.0 Security Best Current Practice (RFC 9700)</em> — January 2025.</li><li><strong>NIST</strong> — <em>SP 800–207: Zero Trust Architecture</em> — August 2020.</li><li><strong>OWASP</strong> — <em>API Security Top 10</em> — owasp.org.</li>"
+  },
+  {
+    "type": "p",
+    "html": "<em>This is Part 1 of a blog series exploring the technical evolution of APIs. Next up: a deeper dive into API security architecture and modern threat models.</em>"
+  }
+]

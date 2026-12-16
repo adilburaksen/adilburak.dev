@@ -114,7 +114,19 @@ export default function Home() {
           </section>
         </div>
         <Link to="/netrunner/" className="room-teaser">
-          <img src="/netrunner/istanbul.webp" width="1672" height="941" loading="lazy" alt=""/>
+          <picture>
+            <source
+              media="(max-width: 810px)"
+              srcSet="/images/netrunner-teaser-480.webp 480w, /images/netrunner-teaser-864.webp 864w"
+              sizes="90vw"
+            />
+            <img
+              src="/images/netrunner-teaser-960.webp"
+              srcSet="/images/netrunner-teaser-960.webp 960w, /images/netrunner-teaser-1440.webp 1440w"
+              sizes="(max-width: 1024px) 90vw, (max-width: 1342px) 86.4vw, 1160px"
+              width="960" height="301" loading="lazy" decoding="async" alt=""
+            />
+          </picture>
           <span className="eyebrow"><Gamepad2 size={20} aria-hidden="true"/> Interactive portfolio</span>
           <span className="teaser-title">Enter Netrunner <ArrowRight aria-hidden="true"/></span>
         </Link>

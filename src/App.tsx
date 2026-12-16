@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { lazy, Suspense, useEffect } from 'react';
 import { RouterProvider, useRouter, resolveView } from './router';
 import { getMeta } from './seo';
 import { View } from './types';
@@ -9,10 +9,20 @@ import Writing from './components/Writing';
 import Projects from './components/Projects';
 import Disclosures from './components/Disclosures';
 import NotFound from './components/NotFound';
-import Netrunner from './netrunner/Netrunner';
+import { articles } from './articles';
+
+const Netrunner = lazy(() => import('./netrunner/Netrunner'));
+const readers = new Map([...articles].map(([path, { post, load }]) => [
+  path, lazy(async () => {
+    const [{ default: Article }, blocks] = await Promise.all([import('./components/Article'), load()]);
+    return { default: () => <Article post={post} blocks={blocks} /> };
+  }),
+] as const));
 
 const RouteView: React.FC = () => {
   const { path } = useRouter();
+  const Reader = readers.get(path);
+  if (Reader) return <Reader />;
   switch (resolveView(path)) {
     case View.HOME:
       return <Home />;
@@ -36,6 +46,9 @@ const Frame: React.FC = () => {
   useEffect(() => {
     const meta = getMeta(path);
     document.title = meta.title;
+    document.querySelector('meta[property="og:type"]')?.setAttribute('content', meta.ogType || 'website');
+    const schema = document.getElementById('page-schema');
+    if (schema) schema.textContent = meta.schema ? JSON.stringify(meta.schema) : '{}';
     document.querySelector('link[rel="canonical"]')?.setAttribute('href', meta.canonical);
     document.querySelector('meta[property="og:url"]')?.setAttribute('content', meta.canonical);
     document.querySelectorAll('meta[property="og:title"], meta[name="twitter:title"]')
@@ -52,10 +65,10 @@ const Frame: React.FC = () => {
     }
   }, [path]);
 
-  if (resolveView(path) === View.NETRUNNER) return <Netrunner />;
+  if (resolveView(path) === View.NETRUNNER) return <Suspense fallback={<main role="status">Loading Netrunner…</main>}><Netrunner /></Suspense>;
   return (
     <AppShell>
-      <RouteView />
+      <Suspense fallback={<p role="status">Loading article…</p>}><RouteView /></Suspense>
     </AppShell>
   );
 };

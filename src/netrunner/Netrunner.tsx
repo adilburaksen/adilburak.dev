@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft, ArrowRight, ChevronRight, ContactRound, DoorOpen, Headphones,
-  Layers, LockKeyhole, LockKeyholeOpen, MapPin, Monitor, Volume2, VolumeX, X,
+  Layers, LockKeyhole, LockKeyholeOpen, MapPin, Monitor, Terminal, Volume2, VolumeX, X,
 } from 'lucide-react';
 import { Link } from '../router';
 import { AUTHOR_ALIAS } from '../constants';
@@ -11,10 +11,12 @@ import { INTRO_LINE, NodeId, SCENE_NODES, VoiceId, asset } from './scene';
 import { NetrunnerAudio } from './audio';
 import { BreachLogs, Contact, CvDecrypted, DataShards, Dossier } from './panels';
 import IceBreaker from './IceBreaker';
+import RoomConsole from './RoomConsole';
 import './netrunner.css';
 
 const VAULT_KEY = 'nr-vault';
 const AUDIO_KEY = 'nr-audio';
+const consolePanel = { id: 'console', index: '00', object: 'Hidden channel', label: 'Room console', line: '' };
 type Vault = 'locked' | 'cracked' | 'skipped';
 const icons = { terminals: Monitor, shards: Layers, dossier: ContactRound, vault: LockKeyhole, door: DoorOpen };
 const localTime = new Intl.DateTimeFormat('en-GB', {
@@ -39,7 +41,8 @@ function save(key: string, value: string) {
 export default function Netrunner() {
   const [live, setLive] = useState(false);
   const [sound, setSound] = useState(true);
-  const [active, setActive] = useState<NodeId | null>(null);
+  const [active, setActive] = useState<NodeId | 'console' | null>(null);
+  const [storm, setStorm] = useState(false);
   const [vault, setVault] = useState<Vault>('locked');
   const [caption, setCaption] = useState('');
   const [soundError, setSoundError] = useState(false);
@@ -47,6 +50,7 @@ export default function Netrunner() {
   const subTimer = useRef<number>();
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
+  const command = useRef<HTMLInputElement>(null);
   const entry = useRef<HTMLButtonElement>(null);
   const previousFocus = useRef<HTMLElement | null>(null);
 
@@ -117,6 +121,14 @@ export default function Netrunner() {
     speak(id, node.line);
   }, [active, sound, speak]);
 
+  const openConsole = useCallback(() => {
+    previousFocus.current = document.activeElement as HTMLElement;
+    audio.current?.stopVoice();
+    window.clearTimeout(subTimer.current);
+    setCaption('');
+    setActive('console');
+  }, []);
+
   const closePanel = useCallback(() => {
     audio.current?.stopVoice();
     dialog.current?.close();
@@ -132,20 +144,25 @@ export default function Netrunner() {
   useEffect(() => {
     if (!active) return;
     if (!dialog.current?.open) dialog.current?.showModal();
-    heading.current?.focus({ preventScroll: true });
+    (command.current ?? heading.current)?.focus({ preventScroll: true });
   }, [active, vault]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.metaKey || event.ctrlKey || event.altKey || event.repeat) return;
+      if (event.metaKey || event.ctrlKey || event.altKey || event.repeat || event.isComposing || active === 'console') return;
       if (event.key.toLowerCase() === 'm') toggleSound();
       if (!live || (active === 'vault' && vault === 'locked')) return;
+      if (event.key === '/' && !active) {
+        event.preventDefault();
+        openConsole();
+        return;
+      }
       const node = SCENE_NODES[Number(event.key) - 1];
       if (node) openNode(node.id);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [live, active, vault, openNode, toggleSound]);
+  }, [live, active, vault, openNode, openConsole, toggleSound]);
 
   function unlock(how: Exclude<Vault, 'locked'>) {
     setVault(how);
@@ -155,6 +172,7 @@ export default function Netrunner() {
 
   function panelBody() {
     switch (active) {
+      case 'console': return <RoomConsole input={command} storm={storm} toggleRain={() => setStorm(value => !value)} />;
       case 'terminals': return <BreachLogs />;
       case 'shards': return <DataShards />;
       case 'dossier': return <Dossier />;
@@ -180,7 +198,7 @@ export default function Netrunner() {
     }
   }
 
-  const current = SCENE_NODES.find(n => n.id === active);
+  const current = active === 'console' ? consolePanel : SCENE_NODES.find(n => n.id === active);
   const soundControl = (
     <button type="button" className="nr-btn nr-sound" onClick={toggleSound} aria-pressed={sound}
       title="Toggle sound (M)" aria-label="Sound" aria-keyshortcuts="M">
@@ -195,6 +213,12 @@ export default function Netrunner() {
         <SiteBrand className="nr-brand" />
         {live && <span className="nr-mode">Netrunner</span>}
         <div className="nr-hud-actions">
+          {live && (
+            <button type="button" className="nr-btn nr-console-trigger" onClick={openConsole}
+              aria-label="Open room console" title="Open room console (/)" aria-keyshortcuts="/" aria-haspopup="dialog">
+              <Terminal size={19} aria-hidden="true"/><kbd aria-hidden="true">/</kbd>
+            </button>
+          )}
           {live && soundControl}
           <Link to="/" className="nr-btn nr-exit"><ArrowLeft size={17}/> Back to site</Link>
         </div>
@@ -203,7 +227,7 @@ export default function Netrunner() {
         <div className="nr-stage">
           <img className="nr-scene" src={asset('istanbul.webp')} width="1672" height="941"
             alt="A neon-lit room overlooking the Bosphorus at night, with desk monitors, glowing cartridges, a hologram, a safe and a door." />
-          <div className="nr-rain" aria-hidden="true"/>
+          <div className={storm ? 'nr-rain nr-storm' : 'nr-rain'} aria-hidden="true"/>
           {live && SCENE_NODES.map(n => (
             <button key={n.id} type="button" className={`nr-hotspot nr-at-${n.id}`}
               onClick={() => openNode(n.id)} aria-haspopup="dialog"
@@ -269,7 +293,7 @@ export default function Netrunner() {
               <button type="button" className="nr-btn" onClick={closePanel} aria-label="Close panel" title="Close (Esc)"><X size={20}/></button>
             </header>
             <div className="nr-panel-body" key={current.id + vault}>
-              {(current.id !== 'vault' || vault === 'locked') && (
+              {current.line && (current.id !== 'vault' || vault === 'locked') && (
                 <p className="nr-line"><b>{AUTHOR_ALIAS}</b> {current.line}</p>
               )}
               {panelBody()}

@@ -15,14 +15,14 @@
 ## Features
 
 - **Portfolio** — a day and night panorama of Istanbul follows the saved theme. The home page shows local time in Istanbul, recent writing and featured research. Fonts and artwork are served locally.
-- **Netrunner** — explore an illustrated Istanbul room by touch, mouse, or keyboard. Keys 1–5 open the corresponding panels, M toggles sound and Escape closes a panel. Space or Enter plays the three-stage ICE game. A skip button opens the same CV.
+- **Netrunner** — explore an illustrated Istanbul room by touch, mouse, or keyboard. Keys 1–5 open the corresponding panels, M toggles sound and Escape closes a panel. Space or Enter plays the three-stage ICE game. A skip button opens the same CV. Within the room, press `/` or use the console button for a few hidden interactions.
 - **Prerendered, then hydrated** — every route is statically rendered to its own HTML at build time (`scripts/prerender.mjs`) for crawlers, social previews, and no-JS fetchers, then hydrated into a client-side app
 - **Views** — Home, About, Writing, Projects, Disclosures, and Netrunner, with a lightweight custom router (`src/router.tsx`)
-- **Writing** — search the local archive by title, date, topic, or summary and open the original article on Medium. Entries live in `src/data/writing.json` and can be auto-synced from the Medium feed (see [Adding a Post](#adding-a-post))
+- **Writing** — read locally rendered posts, search the archive by title, date, topic, or summary and follow a link to the original on Medium. Entries live in `src/data/writing.json` and can be auto-synced from the Medium feed (see [Adding a Post](#adding-a-post))
 - **Disclosures** — published CVEs and searchable bug-bounty acknowledgments (Bugcrowd, YesWeHack, Immunefi, Google VRP)
 - **Accessibility** — skip link, `aria-current` navigation, non-color-only active states, visible focus rings, and `prefers-reduced-motion` support
 - **Custom 404** — custom error view with a real 404 status
-- **SEO/social** — per-route Open Graph + Twitter card meta (`src/seo.ts`), sitemap, robots.txt
+- **SEO/social** — per-route canonical URLs, Open Graph, JSON-LD, a generated sitemap and robots.txt
 - **Security headers** — CSP, HSTS, X-Frame-Options, Referrer-Policy, Permissions-Policy via Netlify `_headers`
 - **`security.txt`** — RFC 9116 contact info at `/.well-known/security.txt`
 - **Consent-gated analytics** — Google Analytics (gtag) that only loads after consent in the footer privacy controls
@@ -97,6 +97,7 @@ npm run dev
 
 # Build for production (tsc → client build → SSR build → prerender)
 npm run build
+npm run check:site
 
 # Preview production build
 npm run preview
@@ -106,7 +107,7 @@ The eye symbol and outlined `0racLe` signature live in `src/brand.ts`. To regene
 
 ## Adding a Post
 
-Posts are authored on Medium; the site links out to each one. Entries live in
+The reader at `/writing/<id>/` uses a local copy of each full post. Archive entries live in
 `src/data/writing.json` (newest first):
 
 ```json
@@ -119,6 +120,8 @@ Posts are authored on Medium; the site links out to each one. Entries live in
   "externalLink": "https://medium.com/@adilburaksen/your-post"
 }
 ```
+
+The sync command extracts reading blocks into `src/data/articles/<id>.json` and keeps existing files intact. Items without a complete local entry link directly to Medium. To refresh an edited article, move its JSON file aside and re-run sync while the post is still in the feed. The importer accepts an optional saved RSS XML path. It keeps text formatting and approved local diagrams, omitting remote pixels and decorative GIFs. Review new diagrams and their alt text alongside the article.
 
 **Automatic sync.** `scripts/sync-writing.mjs` (`npm run sync:writing`) fetches
 the Medium RSS feed and appends any missing posts, deriving id/title/date/tags/

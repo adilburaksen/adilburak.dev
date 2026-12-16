@@ -21,7 +21,7 @@
 .post-full .post-arrow { grid-area: 1/3; }
 .post-arrow { color: var(--text-muted); transition: transform .2s ease; }
 .post:is(:hover,:focus-within) :is(a,.post-arrow) { color: var(--signal); }
-.post:is(:hover,:focus-within) .post-arrow { transform: translate(2px,-2px); }
+.post:is(:hover,:focus-within) .post-arrow { transform: translateX(3px); }
 @media (max-width: 940px) {
   .post-compact { grid-template-columns: 120px 1fr auto; }
   .post-compact .topics { display: none; }

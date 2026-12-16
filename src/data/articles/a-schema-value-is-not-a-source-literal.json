@@ -1,0 +1,250 @@
+[
+  {
+    "type": "p",
+    "html": "If a code generator pastes schema or config values into its output through an unescaped placeholder, anyone who can influence that schema can influence the program."
+  },
+  {
+    "type": "p",
+    "html": "Most of us think of a code generator as a translator: a schema or config file goes in and idiomatic source comes out. The names, types and defaults in the schema look like data, and the generated file gets the same trust as hand-written code, whether it is checked in or rebuilt on every run. The trouble starts when the generator copies a schema value or a schema name into the output without escaping it. From that point the schema has stopped describing the program and become part of it."
+  },
+  {
+    "type": "p",
+    "html": "This write-up covers that trust boundary as a general technique. It doesn’t report a bug in any particular product. For the walk-through I made up a YAML subset and wrote a small generator called Loom that emits Python, so that every snippet here could be run, and the outputs below come from that run. Neither the format nor the names are taken from a real project."
+  },
+  {
+    "type": "p",
+    "html": "The class already has a number, CWE-94 (improper control of generation of code), and when the template is a web page people call it template injection. It also has precedent in code generators specifically. In 2016 Scott Davis at Rapid7 disclosed CVE-2016–5641 in swagger-codegen: a crafted Swagger document ended up as executable code in the generated NodeJS, PHP, Ruby and Java output, and the advisory warned that other generators were probably affected in the same way. A code generator is a compiler with a friendlier front end, and like any compiler it shouldn’t paste untrusted text into the language it emits."
+  },
+  {
+    "type": "h2",
+    "html": "Threat model"
+  },
+  {
+    "type": "p",
+    "html": "Generators have bugs like everything else. What matters for security is who gets to influence the schema, and what happens to the text the generator writes."
+  },
+  {
+    "type": "p",
+    "html": "The schema author and the application author are often different people:"
+  },
+  {
+    "type": "ul",
+    "html": "<li>A dependency ships a schema pack, and the consumer’s build runs Loom over it.</li><li>A registry, API catalog, or schema store serves a document the build pulls in.</li><li>A product lets a user or tenant upload a schema and generates code from it.</li><li>A plugin or extension contributes a schema that the host generates and then imports.</li>"
+  },
+  {
+    "type": "p",
+    "html": "The precondition is specific. An attacker has to get their schema in front of the generator, and the consuming project has to compile or import the output. That makes it a build-time and supply-chain problem, with no remote hole in a running service. If the only person who can edit the schema already has commit access to the source, there is nothing to report: the schema is strictly local, the same team owns the generated code, and no untrusted author exists. A sloppy emitter in that setup is still messy, but no trust boundary is being crossed, and a write-up should say so."
+  },
+  {
+    "type": "p",
+    "html": "Where the boundary does exist, “it’s just a build tool” is a weak reason to wave it away. Loom only writes a file, and the injected text doesn’t run during generation. It runs later, when a compiler parses the file or when the generated module is imported and its class body executes. Those steps happen on developer machines and in CI, in processes that often hold package credentials, source access, or test data, so the impact is whatever that environment can reach."
+  },
+  {
+    "type": "pre",
+    "html": "schema input     a file, a package, a registry, an upload, or a plugin<br>                 untrusted if someone else can influence it<br>generator        should type-check, then emit language literals<br>generated source compiled or imported by the consuming project<br>                 trusted by the rest of the build<br> <br># Generation writes the file.<br># Compile and import are when pasted source can run."
+  },
+  {
+    "type": "h2",
+    "html": "A walk-through with Loom"
+  },
+  {
+    "type": "p",
+    "html": "Loom reads a flat YAML mapping and keeps every value as a string, including the ones that look like numbers, which is how a loosely-typed config often arrives. A document looks like this:"
+  },
+  {
+    "type": "pre",
+    "html": "id: account<br>display_title: &quot;guest&quot;<br>retry_budget: &quot;3&quot;<br>timeout_ms: &quot;1500&quot;"
+  },
+  {
+    "type": "p",
+    "html": "id is meant to become a Python name. retry_budget is an integer and timeout_ms is a duration in milliseconds, but both arrived as YAML strings. The intended output is a small settings class and a binding:"
+  },
+  {
+    "type": "pre",
+    "html": "class Settings:<br>    display_title = 'guest'<br>    retry_budget = 3<br>    timeout_ms = 1500<br> <br>account = Settings"
+  },
+  {
+    "type": "p",
+    "html": "The vulnerable emitter treats those strings as if they were already source. The text field goes through repr, so quotes and backslashes are escaped. The integer, the duration, and the identifier are interpolated as they came in:"
+  },
+  {
+    "type": "pre",
+    "html": "def emit_vulnerable(doc: Document) -&gt; str:<br>    return (<br>        &quot;class Settings:\\n&quot;<br>        f&quot;    display_title = {doc.display_title!r}\\n&quot;<br>        f&quot;    retry_budget = {doc.retry_budget}\\n&quot;<br>        f&quot;    timeout_ms = {doc.timeout_ms}\\n&quot;<br>        f&quot;\\n{doc.id} = Settings\\n&quot;<br>    )"
+  },
+  {
+    "type": "p",
+    "html": "For the honest document above the raw paste happens to look like real Python, so a quick glance at the output won’t catch anything. The bug shows as soon as a string isn’t already a literal. With the duration written as &quot;2s&quot;, the vulnerable emitter writes this file:"
+  },
+  {
+    "type": "pre",
+    "html": "class Settings:<br>    display_title = 'guest'<br>    retry_budget = 3<br>    timeout_ms = 2s<br> <br>account = Settings"
+  },
+  {
+    "type": "p",
+    "html": "That file doesn’t compile. Python stops at 2s with SyntaxError: invalid decimal literal, because the generator never parsed the duration and just copied the text."
+  },
+  {
+    "type": "p",
+    "html": "Showing the class doesn’t take a dramatic payload. A marker that adds one harmless name will do:"
+  },
+  {
+    "type": "pre",
+    "html": "id: account<br>display_title: &quot;guest&quot;<br>retry_budget: &quot;3; CODEGEN_MARKER = 1&quot;<br>timeout_ms: &quot;1500&quot;"
+  },
+  {
+    "type": "p",
+    "html": "The vulnerable emitter writes this file:"
+  },
+  {
+    "type": "pre",
+    "html": "class Settings:<br>    display_title = 'guest'<br>    retry_budget = 3; CODEGEN_MARKER = 1<br>    timeout_ms = 1500<br> <br>account = Settings"
+  },
+  {
+    "type": "p",
+    "html": "CODEGEN_MARKER now sits in the file as a name, outside any literal. At this point I'd stop and talk to the developer, since a payload that does something useful adds nothing to the finding."
+  },
+  {
+    "type": "p",
+    "html": "Importing that module executes the class body. In my run Settings.retry_budget was 3 and Settings.CODEGEN_MARKER was 1, so the extra assignment ran at import time and not during generation. The class usually has this shape: the generator writes source, and a later compile or load step is what runs it. I'm leaving the right-hand side as boring as it is."
+  },
+  {
+    "type": "p",
+    "html": "The document id is a second sink, because it is used as a variable name. My first marker for it was id: &quot;account; CODEGEN_MARKER&quot;, which produces account; CODEGEN_MARKER = Settings. The marker is visible in the source, but the module dies on import with NameError: name 'account' is not defined before the assignment runs, and a reader who tries it could conclude the sink is harmless. A chained assignment is a better marker. With id: &quot;CODEGEN_MARKER = account&quot; the last line becomes:"
+  },
+  {
+    "type": "pre",
+    "html": "CODEGEN_MARKER = account = Settings"
+  },
+  {
+    "type": "p",
+    "html": "This imports cleanly and binds both names to the class. A name that is going to be compiled as an identifier has to be checked as an identifier before it is written."
+  },
+  {
+    "type": "p",
+    "html": "Loom is small and has only these sinks. Real generators have more, and three come up often:"
+  },
+  {
+    "type": "ul",
+    "html": "<li>Comments and docstrings. A description field written after # or inside &quot;&quot;&quot; leaves the comment with a newline or a closing delimiter.</li><li>File names. If id also names the output file, ../ in it is a path traversal on the build machine.</li><li>String literals in languages that interpolate. Quote escaping alone doesn’t cover &quot;${...}&quot; in Kotlin, Groovy and PHP, &quot;#{...}&quot; in Ruby, or a JavaScript template literal. A JSON encoder leaves $ and # untouched, so a string that is safe in the Python backend can still run code in another one.</li>"
+  },
+  {
+    "type": "h2",
+    "html": "How I look for it"
+  },
+  {
+    "type": "p",
+    "html": "I start with the data flow and leave payloads for later."
+  },
+  {
+    "type": "p",
+    "html": "I grep the emitter for raw placeholders, meaning string interpolation or format fields that take a schema token and write it into source unchanged. In Python that often looks like f&quot;... {doc.retry_budget} ...&quot; or f&quot;{doc.id} = ...&quot;. Then I look for the escaped cousins nearby: repr, json.dumps, a language-specific literal helper. Values that arrived as strings from YAML or another config loader and were assumed to be ready-made literals get extra attention, and so does any token used as a variable name, attribute, or class name."
+  },
+  {
+    "type": "p",
+    "html": "I follow values and names as two separate paths, because they fail differently. A numeric field that was never parsed can carry more than a number, and a name field that was never matched against a strict identifier pattern can carry more than a name. I also check whether every official backend applies the same rule. The Python backend may encode carefully while the Ruby one pastes, and for string fields the interpolation syntax above is the first thing I test. Secondary paths such as options, annotations and plugin metadata sometimes reuse the unsafe function too."
+  },
+  {
+    "type": "p",
+    "html": "Then I fuzz with a marker. I put ; CODEGEN_MARKER = 1, or the equivalent in the target language, into numeric, duration and name fields, run the generator's ordinary entry point, and read the output file as text. If the marker has left the literal and landed in the source as code, the boundary is already broken. Importing or compiling the output afterwards confirms the code is reachable, but the text of the file is the evidence."
+  },
+  {
+    "type": "p",
+    "html": "Before reporting I write the precondition down. Who can supply this schema? If it’s a local file written by the same team, I have a code-quality note. If it comes from a dependency, a registry pull, an upload or a plugin, I have a finding, and the report states that route as the limit of the claim."
+  },
+  {
+    "type": "h2",
+    "html": "Fixes that actually hold"
+  },
+  {
+    "type": "p",
+    "html": "The fix has two layers: validate at load, then emit from the parsed value."
+  },
+  {
+    "type": "p",
+    "html": "Before any backend emits source, parse each value against its declared type and reject the document if it doesn’t match. An integer has to be an integer. A duration is a number of milliseconds, or a whole number of seconds that the generator converts itself. A name that becomes a Python identifier has to match a strict pattern, and it also has to stay clear of keywords and of names the generated module already uses. The pattern alone accepts class, None and import, which produce a file that won't compile, and Settings or __getattr__, which compile and quietly rebind something."
+  },
+  {
+    "type": "pre",
+    "html": "# [0-9], not \\d: in Python, \\d also matches non-ASCII Unicode digits.<br>INT_TOKEN = re.compile(r&quot;-?[0-9]+&quot;)<br>DURATION_MS = re.compile(r&quot;([0-9]+)(?:ms)?&quot;)<br>DURATION_S = re.compile(r&quot;([0-9]+)s&quot;)<br>IDENTIFIER = re.compile(r&quot;^[A-Za-z_][A-Za-z0-9_]*$&quot;)<br>RESERVED = frozenset({&quot;Settings&quot;})<br> <br>def parse_int(raw: str, label: str) -&gt; int:<br>    if not INT_TOKEN.fullmatch(raw):<br>        raise SchemaError(f&quot;{label}: int default must be an integer&quot;)<br>    return int(raw)<br> <br>def parse_duration_ms(raw: str, label: str) -&gt; int:<br>    if (m := DURATION_MS.fullmatch(raw)):<br>        return int(m.group(1))<br>    if (m := DURATION_S.fullmatch(raw)):<br>        return int(m.group(1)) * 1000<br>    raise SchemaError(f&quot;{label}: duration must be milliseconds or a whole number of seconds&quot;)<br> <br>def parse_identifier(raw: str, label: str) -&gt; str:<br>    if not IDENTIFIER.fullmatch(raw):<br>        raise SchemaError(f&quot;{label}: name must match {IDENTIFIER.pattern}&quot;)<br>    if keyword.iskeyword(raw):<br>        raise SchemaError(f&quot;{label}: name is a Python keyword&quot;)<br>    if raw in RESERVED or raw.startswith(&quot;__&quot;):<br>        raise SchemaError(f&quot;{label}: name is reserved&quot;)<br>    return raw"
+  },
+  {
+    "type": "p",
+    "html": "The emitter then writes a canonical literal from the parsed value and never touches the original YAML string again. A duration of &quot;2s&quot; becomes the integer 2000. The identifier is emitted only after it has been checked."
+  },
+  {
+    "type": "pre",
+    "html": "def emit_fixed(doc: Document) -&gt; str:<br>    ident = parse_identifier(doc.id, &quot;id&quot;)<br>    retries = parse_int(doc.retry_budget, &quot;retry_budget&quot;)<br>    timeout = parse_duration_ms(doc.timeout_ms, &quot;timeout_ms&quot;)<br>    return (<br>        &quot;class Settings:\\n&quot;<br>        f&quot;    display_title = {doc.display_title!r}\\n&quot;<br>        f&quot;    retry_budget = {retries:d}\\n&quot;<br>        f&quot;    timeout_ms = {timeout:d}\\n&quot;<br>        f&quot;\\n{ident} = Settings\\n&quot;<br>    )"
+  },
+  {
+    "type": "p",
+    "html": "A note on the text field, because my first version of Loom used json.dumps there and it was wrong. json.dumps is a JSON encoder. For most strings its output happens to be a valid Python literal with the same value, but for a character outside the BMP it writes a surrogate pair: json.dumps(&quot;😀&quot;) gives &quot;\\ud83d\\ude00&quot;, which Python reads back as two lone surrogates, a different string of length 2 that can't even be encoded as UTF-8. Nothing is injected, but the value doesn't survive the round trip. For a Python target the right encoder is repr, and every other backend needs its own, which is the interpolation point from earlier seen from the fix side."
+  },
+  {
+    "type": "p",
+    "html": "Escaping the text path is also no substitute for parsing the other fields. An emitter that escapes strings and pastes YAML numbers is still open on the number branch."
+  },
+  {
+    "type": "p",
+    "html": "The honest document still produces the settings class shown at the start, and importing it gives back 'guest', 3 and 1500. The &quot;2s&quot; duration now comes out as:"
+  },
+  {
+    "type": "pre",
+    "html": "timeout_ms = 2000"
+  },
+  {
+    "type": "p",
+    "html": "The marker documents and the bad names are rejected at load:"
+  },
+  {
+    "type": "pre",
+    "html": "SchemaError: retry_budget: int default must be an integer<br>SchemaError: id: name must match ^[A-Za-z_][A-Za-z0-9_]*$<br>SchemaError: id: name is a Python keyword<br>SchemaError: id: name is reserved"
+  },
+  {
+    "type": "p",
+    "html": "The tests are the part I wouldn’t skip. Valid values have to round-trip. Marker values have to be rejected by the fixed path, and they have to show up as real names in the vulnerable path, so that a regression can’t quietly reopen the raw branch:"
+  },
+  {
+    "type": "pre",
+    "html": "def test_valid_schema_round_trips():<br>    source = load_and_generate(VALID)<br>    assert source == EXPECTED_PYTHON<br>    s = run(source)[&quot;account&quot;]<br>    assert (s.display_title, s.retry_budget, s.timeout_ms) == (&quot;guest&quot;, 3, 1500)<br> <br>@pytest.mark.parametrize(&quot;schema_text&quot;, [MARKER_INT, MARKER_DURATION, MARKER_ID])<br>def test_fixed_generator_rejects_marker_values(schema_text):<br>    with pytest.raises(SchemaError):<br>        load_and_generate(schema_text)<br> <br>@pytest.mark.parametrize(&quot;schema_text&quot;, [MARKER_INT, MARKER_DURATION, MARKER_ID])<br>def test_vulnerable_emitter_pastes_marker_as_code(schema_text):<br>    ns = run(emit_vulnerable(load(schema_text)))<br>    assert &quot;CODEGEN_MARKER&quot; in set(ns) | set(vars(ns[&quot;Settings&quot;]))"
+  },
+  {
+    "type": "p",
+    "html": "run compiles and executes the generated source in an empty namespace. MARKER_DURATION is the integer marker moved to timeout_ms. The full suite also covers quoted-text and non-BMP round trips, seconds-to-milliseconds conversion, keyword and reserved-name rejection, and non-ASCII digits. It comes to 23 cases once the parametrized ones are counted:"
+  },
+  {
+    "type": "pre",
+    "html": "$ pytest -q test_loom.py<br>.......................<br>23 passed"
+  },
+  {
+    "type": "p",
+    "html": "If a value can’t be represented as a literal in the target language, the generator should refuse to emit the file. I’d much rather debug a build that stops on a schema error than one that compiles somebody else’s code."
+  },
+  {
+    "type": "h2",
+    "html": "A checklist"
+  },
+  {
+    "type": "p",
+    "html": "For developers:"
+  },
+  {
+    "type": "ul",
+    "html": "<li>Grep the emitter for raw placeholders. Every schema token should pass through a parser or a literal encoder for the target language before it reaches source.</li><li>Parse ints and durations at load and emit from the parsed value.</li><li>Check anything used as a name against a strict identifier pattern, the target language’s keywords, and the names your generated code already defines.</li><li>Use each backend’s own string encoder, and look at comments, docstrings and file names as well as assignments.</li><li>Keep a test that asserts the marker is rejected, next to one that asserts valid values round-trip.</li><li>Fail the generation when a value can’t be represented.</li>"
+  },
+  {
+    "type": "p",
+    "html": "For testers:"
+  },
+  {
+    "type": "ul",
+    "html": "<li>Trace schema values from the parser to every emission site before writing a payload.</li><li>Fuzz numeric, duration and name fields with a harmless marker and read the generated file as text.</li><li>Repeat on the other backends and on any secondary path that shares the emitter.</li><li>State the precondition in the report: dependency, registry, upload, plugin, or a local trusted file.</li><li>Compile or import the output only after the source already shows the injection, and keep the demonstration at marker level.</li>"
+  },
+  {
+    "type": "h2",
+    "html": "References"
+  },
+  {
+    "type": "ol",
+    "html": "<li>CWE-94, Improper Control of Generation of Code (‘Code Injection’)</li><li>Rapid7, R7–2016–06: Remote Code Execution via Swagger Parameter Injection (CVE-2016–5641), <a href=\"https://www.rapid7.com/blog/post/2016/06/23/r7-2016-06-remote-code-execution-via-swagger-parameter-injection-cve-2016-5641/\" rel=\"noreferrer\">https://www.rapid7.com/blog/post/2016/06/23/r7-2016-06-remote-code-execution-via-swagger-parameter-injection-cve-2016-5641/</a></li><li>OWASP, Code Injection</li><li>OWASP, Server-Side Template Injection (related class: untrusted data reaching a template engine)</li>"
+  }
+]

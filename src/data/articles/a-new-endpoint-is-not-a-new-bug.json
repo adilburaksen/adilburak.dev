@@ -1,0 +1,174 @@
+[
+  {
+    "type": "p",
+    "html": "Why 16 of my 17 recent N/As were duplicates of an existing root cause, and the pre-submit check that catches them"
+  },
+  {
+    "type": "p",
+    "html": "I went back through my recent reports that were closed as not applicable, and I sorted them by reason. I expected a mix: a few out-of-scope assets, a few “working as intended”, maybe one where I had misread the impact. That is not what I found. Of 17 N/A outcomes, 16 were not invalid security findings at all. They were duplicates of a root cause that had already been reported, either by someone else or by me, filed against an endpoint, a tier or a screen I hadn’t seen before."
+  },
+  {
+    "type": "p",
+    "html": "The pattern was consistent. I had skipped the prior-art check, and in several cases I had gone back to a bug class whose parent report was already closed as N/A, found the same behaviour somewhere new, and filed it again. My first reaction was to write more rules for myself. That didn’t help, because I already had rules. What helped was turning one of them into a gate: a short, concrete check that has to pass before a draft becomes a submission."
+  },
+  {
+    "type": "p",
+    "html": "This is a methodology and triage write-up, not a vulnerability report. I’m not naming any program, platform, vendor or endpoint. The app below, Shelfwise, on app.example.test, is made up, and so is every route and field."
+  },
+  {
+    "type": "h2",
+    "html": "How one root cause becomes many reports"
+  },
+  {
+    "type": "p",
+    "html": "Shelfwise is a document workspace. Users upload files, organise them into folders, share them with teammates, and export them. Free workspaces get a subset of features; Pro workspaces get bulk export, previews and attachments on comments."
+  },
+  {
+    "type": "p",
+    "html": "Suppose the export path is missing an ownership check. A user in one workspace can export a document from another workspace by changing its id:"
+  },
+  {
+    "type": "pre",
+    "html": "POST /api/v1/export HTTP/1.1<br>Host: app.example.test<br>Cookie: session=&lt;attacker-session&gt;<br>Content-Type: application/json<br> <br>{&quot;documentId&quot;: &quot;doc_8841&quot;}"
+  },
+  {
+    "type": "pre",
+    "html": "HTTP/1.1 200 OK<br>Content-Type: application/json<br> <br>{&quot;url&quot;: &quot;https://files.app.example.test/e/9f2c...&quot;, &quot;expires&quot;: 3600}"
+  },
+  {
+    "type": "p",
+    "html": "That’s a real finding. It’s also, very often, the first of several reports that look different and aren’t. The reason is in the backend:"
+  },
+  {
+    "type": "pre",
+    "html": "// routes.js<br>router.post(&quot;/api/v1/export&quot;,  (req) =&gt; documentService.render(req, &quot;pdf&quot;));<br>router.post(&quot;/api/v1/preview&quot;, (req) =&gt; documentService.render(req, &quot;png&quot;));<br> <br>// documentService.js<br>async function render(req, format) {<br>  const doc = await db.documents.findById(req.body.documentId);<br>  // No check that doc.workspaceId matches the caller's workspace.<br>  return signRenderUrl(doc, format);<br>}"
+  },
+  {
+    "type": "p",
+    "html": "The bug isn’t in /api/v1/export. It's in render, and every route that calls render inherits it. Once you see that, three shapes of duplicate become easy to recognise."
+  },
+  {
+    "type": "ol",
+    "html": "<li><strong>Sibling endpoints that share a handler.</strong> /api/v1/export and /api/v1/preview return different formats through the same service call. /api/v1/documents/signed-urls and /api/v1/attachments/signed-urls may look like separate features, but if both resolve the object through the same lookup without the same missing check, they are one bug at two addresses. The fix lands in one place, and both stop working at once.</li><li><strong>Tier variants of the same check.</strong> The Free workspace calls /api/v1/export; the Pro workspace calls /api/v1/bulk-export, which loops over a list of ids and calls render for each. Testing it from a Pro account feels like new ground, because the feature didn't exist on the account I used last time. The authorization decision, or the absence of one, is the same function.</li><li><strong>Different object types or screens routed to the same sink.</strong> A document, a comment attachment and a folder cover image are three things in the UI. If all three end up in storage.sign(objectKey) with the key taken from the request, they share one root cause. The screen you reached it from is navigation, not a code path.</li>"
+  },
+  {
+    "type": "p",
+    "html": "In all three, the second report is not wrong about the behaviour. It is wrong about the novelty. From the program’s side, it’s the same missing check, and the same patch closes it."
+  },
+  {
+    "type": "h2",
+    "html": "Why this is easy to do and hard to notice"
+  },
+  {
+    "type": "p",
+    "html": "My guess at the reasons, mostly about how hunting feels from the inside."
+  },
+  {
+    "type": "p",
+    "html": "First, recon rewards breadth. New subdomains, new API versions and new features show up as new surface, and new surface feels like new bugs. It’s natural to treat an unfamiliar URL as unexplored territory, even when it’s served by code you’ve already tested."
+  },
+  {
+    "type": "p",
+    "html": "Second, the duplicate is usually invisible from the outside. Two endpoints with different names, different response shapes and different UI entry points give no sign that they share a function. You only learn that when the triager tells you, and by then the report is closed."
+  },
+  {
+    "type": "p",
+    "html": "Third, a closed report doesn’t always change behaviour. When a parent report comes back N/A, the easy reading is “that endpoint wasn’t accepted”, rather than “this class of behaviour, in this program, isn’t accepted”. The next sibling then looks like a fresh chance. In my own review, that reading accounted for a large share of the 16."
+  },
+  {
+    "type": "p",
+    "html": "None of this is about effort. Most of those reports had clean reproduction steps and honest impact. They were careful work aimed at the wrong question."
+  },
+  {
+    "type": "h2",
+    "html": "The pre-submit prior-art gate"
+  },
+  {
+    "type": "p",
+    "html": "The gate is five checks. They run before the report is written, not after, because a report that’s already drafted is hard to throw away."
+  },
+  {
+    "type": "ol",
+    "html": "<li><strong>Check your own ledger first.</strong> I keep a plain log of every report I file: program, root cause in one sentence, affected routes, status and the reason given if closed. Before drafting, I search it for the function or behaviour, not the URL. “Export resolves document by id without a workspace check” finds the old report; /api/v1/preview does not.</li><li><strong>Re-read scope, exclusions and known issues.</strong> Programs change their policies, and some list accepted risks or known issues publicly. Disclosed reports from the same program are worth a search too. If the behaviour is listed, the decision has been made, and a new endpoint doesn’t reopen it.</li><li><strong>Group siblings into one report.</strong> If the export, preview and bulk-export routes share a root cause, they go into a single report with a short list of affected routes. That is more useful to the program than three separate reports, because it tells them where the fix has to cover, and it’s honest about what was found: one bug, with reach.</li><li><strong>Verify the reproduction from scratch.</strong> I re-run my own written steps in a clean session, as if I were the triager, without the state I built up while hunting. The path has to be exact. The proof has to touch real victim-side data, kept minimal: one object in a second account I control, never more than that. And dates and states have to match what the steps say: a trial that has expired, a share that has been revoked, a role that has been changed. If my own steps come back empty or fail, I fix the steps instead of submitting and hoping the triager fills the gap.</li><li><strong>Don’t re-hunt a closed class.</strong> If the parent report was closed as N/A, a new address for the same behaviour gets the same answer. I only file again when one of the two exceptions below applies, and I say so in the first paragraph.</li>"
+  },
+  {
+    "type": "p",
+    "html": "The first and last checks did most of the work in my review. Checks two and three caught a few more. Check four didn’t prevent duplicates, but it explained one N/A that I had read as a disagreement about impact: the steps referenced a state that no longer existed when the triager tried them."
+  },
+  {
+    "type": "h2",
+    "html": "When a repeat is a new report"
+  },
+  {
+    "type": "p",
+    "html": "There are two cases where a repeat is a new finding, and both have to be shown, not asserted."
+  },
+  {
+    "type": "p",
+    "html": "<strong>A bypass of a deployed fix.</strong> The program patched render to compare workspace ids, but the comparison uses the workspace from the request body instead of the session:"
+  },
+  {
+    "type": "pre",
+    "html": "// After the fix<br>if (doc.workspaceId !== req.body.workspaceId) return forbidden();"
+  },
+  {
+    "type": "pre",
+    "html": "POST /api/v1/export HTTP/1.1<br>Host: app.example.test<br>Cookie: session=&lt;attacker-session&gt;<br>Content-Type: application/json<br> <br>{&quot;documentId&quot;: &quot;doc_8841&quot;, &quot;workspaceId&quot;: &quot;ws_victim_02&quot;}"
+  },
+  {
+    "type": "pre",
+    "html": "HTTP/1.1 200 OK<br>Content-Type: application/json<br> <br>{&quot;url&quot;: &quot;https://files.app.example.test/e/41ab...&quot;, &quot;expires&quot;: 3600}"
+  },
+  {
+    "type": "p",
+    "html": "That’s a new report. It references the original, explains why the fix doesn’t hold, and shows the specific input that gets past it."
+  },
+  {
+    "type": "p",
+    "html": "<strong>A separate code path with its own root cause.</strong> The public share page at /s/&lt;token&gt; doesn't go through render at all. It resolves documents through a share-link service with its own authorization logic, and that logic fails to check whether the share has been revoked. Same impact, different function, different fix. To claim this one, I need evidence that the path is distinct: a different error shape, a different response header, behaviour that changes independently when the original is patched, or a check that exists in one path and not the other. &quot;It's a different URL&quot; is not evidence."
+  },
+  {
+    "type": "p",
+    "html": "If I can’t show one of those two, I treat the finding as a duplicate, even if I’m fairly sure the code is separate. Being fairly sure is how most of my 16 happened."
+  },
+  {
+    "type": "h2",
+    "html": "What changed"
+  },
+  {
+    "type": "p",
+    "html": "I didn’t get better at finding bugs over that period. I got better at not filing the same one twice. The gate costs me roughly ten minutes per report, most of it on the ledger search and the clean re-run. It has removed reports I would otherwise have filed, and it has made the reports I do file shorter, because the grouping and the prior-art answer are already done."
+  },
+  {
+    "type": "p",
+    "html": "It also changed where I look. When I find a missing check now, my next question isn’t “where else does this URL pattern exist”. It’s “what function does this go through, and who else calls it”. That question finds the reach of a bug for one report, instead of the material for five."
+  },
+  {
+    "type": "h2",
+    "html": "A checklist"
+  },
+  {
+    "type": "p",
+    "html": "For reporters:"
+  },
+  {
+    "type": "ul",
+    "html": "<li>Ask the gate question first: is this a new root cause, or a new address for an old one?</li><li>Search your own ledger by behaviour and function, not by URL.</li><li>Re-read scope, exclusions and known issues for the program, and search its disclosed reports.</li><li>Group sibling endpoints, tier variants and object types that share a sink into one report.</li><li>Re-run your written steps in a clean session; if they fail, fix them before submitting.</li><li>Keep the proof minimal and on data you control in a second account.</li><li>Don’t resubmit a class whose parent was closed as N/A, unless you can show a fix bypass or a distinct code path, and say which in the first line.</li>"
+  },
+  {
+    "type": "p",
+    "html": "For triagers and program teams:"
+  },
+  {
+    "type": "ul",
+    "html": "<li>When closing a duplicate or N/A, name the root cause, not just the endpoint. “Same missing workspace check in the shared render service” stops the next three reports; “duplicate of #1234” doesn’t.</li><li>If a class is out of scope or accepted as a risk, say that it’s the class, so researchers don’t read it as specific to one route.</li><li>When a fix ships, a short note on which paths it covers helps reporters tell a real bypass from a sibling the fix already handles.</li>"
+  },
+  {
+    "type": "h2",
+    "html": "References"
+  },
+  {
+    "type": "ol",
+    "html": "<li>MITRE. CWE-639: Authorization Bypass Through User-Controlled Key. <a href=\"https://cwe.mitre.org/data/definitions/639.html\" rel=\"noreferrer\">https://cwe.mitre.org/data/definitions/639.html</a></li><li>MITRE. CWE-862: Missing Authorization. <a href=\"https://cwe.mitre.org/data/definitions/862.html\" rel=\"noreferrer\">https://cwe.mitre.org/data/definitions/862.html</a></li><li>OWASP. API Security Top 10 (2023), API1 Broken Object Level Authorization. <a href=\"https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/\" rel=\"noreferrer\">https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/</a></li><li>ISO/IEC 30111:2019. Information technology, Security techniques, Vulnerability handling processes.</li><li>ISO/IEC 29147:2018. Information technology, Security techniques, Vulnerability disclosure.</li><li>CISA. Coordinated Vulnerability Disclosure Process. <a href=\"https://www.cisa.gov/coordinated-vulnerability-disclosure-process\" rel=\"noreferrer\">https://www.cisa.gov/coordinated-vulnerability-disclosure-process</a></li>"
+  }
+]
