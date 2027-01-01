@@ -20,12 +20,7 @@
   margin-top: 16px;
   line-height: 1.7;
 }
-.hero-actions, .social-links { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
-.hero-actions { margin-top: 24px; }
-.social-links a {
-  min-height: 44px; padding: 0 10px; color: var(--text-muted); font-size: 14px;
-}
-.social-links a:hover { color: var(--signal); }
+.hero-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
 
 .trust-lab, .research-card, .note-card, .netrunner-portal, .header-auditor {
   background: var(--surface-1);

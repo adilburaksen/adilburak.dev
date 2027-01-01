@@ -90,12 +90,13 @@ a, button { -webkit-tap-highlight-color: transparent; transition: color .18s, ba
 [data-theme='light'] .theme-toggle .sun { display: none; }
 
 .site-footer { margin-top: clamp(48px, 6vw, 88px); border-top: 1px solid var(--border-subtle); padding: 36px var(--gutter) 28px; }
-.footer-contact, .footer-colophon, .footer-networks, .footer-contact>a, .to-top, .privacy, .privacy-options, .privacy-options>div { display: flex; align-items: center; }
+.footer-contact, .footer-colophon, .footer-contact>a, .to-top, .privacy, .privacy-options, .privacy-options>div { display: flex; align-items: center; }
 .footer-contact { justify-content: space-between; flex-wrap: wrap; gap: 20px; }
 .footer-contact>a { gap: 7px; font-weight: 590; font-size: clamp(18px, 2vw, 28px); letter-spacing: -.045em; }
 .footer-contact>a svg { color: var(--signal); }
-.footer-networks { gap: 24px; font-size: 15px; font-weight: 530; }
+.footer-networks { max-width: 100%; }
 .site-footer a:hover, .privacy>button:hover { color: var(--signal); }
+.site-footer .social-button:hover, .site-footer .social-button:focus-visible { color: var(--brass); }
 .footer-colophon, .privacy { font-size: 13px; color: var(--text-muted); gap: 22px; margin-top: 24px; flex-wrap: wrap; }
 .to-top { margin-left: auto; gap: 6px; }
 .privacy { margin-top: 10px; gap: 12px 24px; }

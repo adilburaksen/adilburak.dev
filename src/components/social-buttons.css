@@ -1,0 +1,106 @@
+.social-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.social-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 14px 0 13px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  background: var(--surface-1);
+  color: var(--text-primary);
+  font-size: 14px;
+  font-weight: 560;
+  letter-spacing: -.016em;
+  line-height: 1.2;
+  cursor: pointer;
+  text-decoration: none;
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--text-primary) 6%, transparent);
+}
+
+.social-button svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+
+.social-arrow {
+  display: inline-block;
+  width: .85em;
+  color: var(--brass);
+  font-size: 13px;
+  line-height: 1;
+  opacity: 0;
+  transform: translate(-3px, 2px);
+  transition: opacity .18s, transform .18s;
+}
+
+.social-button:hover,
+.social-button:focus-visible {
+  border-color: var(--brass);
+  background: var(--surface-2);
+  color: var(--brass);
+}
+
+.social-button:hover .social-arrow,
+.social-button:focus-visible .social-arrow {
+  opacity: 1;
+  transform: none;
+}
+
+.social-button:focus-visible {
+  outline: 2px solid var(--brass);
+  outline-offset: 3px;
+}
+
+.social-button:active {
+  transform: translateY(1px);
+  box-shadow: none;
+}
+
+:root[data-theme='light'] .social-button {
+  background: var(--surface-1);
+  border-color: var(--border-strong);
+}
+
+:root[data-theme='light'] .social-button:hover,
+:root[data-theme='light'] .social-button:focus-visible {
+  background: var(--canvas);
+  border-color: var(--brass);
+  color: var(--brass);
+}
+
+.nr-panel-body .social-buttons {
+  margin-top: 8px;
+}
+
+.nr-panel-body .social-button {
+  min-height: 44px;
+}
+
+@media (max-width: 420px) {
+  .social-buttons {
+    gap: 8px;
+    width: 100%;
+  }
+
+  .social-button {
+    min-height: 44px;
+    padding: 0 10px;
+    gap: 6px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .social-arrow,
+  .social-button:active {
+    transform: none;
+  }
+}

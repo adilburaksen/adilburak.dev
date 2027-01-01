@@ -96,6 +96,7 @@
 }
 
 .profile-location span:last-child { grid-column: 2; color: var(--text-muted); }
+.profile-socials { margin-top: 1.35rem; }
 
 @media (min-width: 40rem) {
   .profile-location { display: flex; flex-wrap: wrap; }
