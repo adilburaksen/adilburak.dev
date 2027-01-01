@@ -82,12 +82,23 @@ export const RouterProvider: React.FC<RouterProviderProps> = ({ initialPath, chi
   }, []);
 
   const navigate = useCallback((to: string) => {
-    const next = normalizePath(to);
-    if (next !== normalizePath(window.location.pathname)) {
-      window.history.pushState({}, '', next);
+    const hashIndex = to.indexOf('#');
+    const rawPath = hashIndex >= 0 ? to.slice(0, hashIndex) : to;
+    const hash = hashIndex >= 0 ? to.slice(hashIndex) : '';
+    const next = normalizePath(rawPath || (typeof window !== 'undefined' ? window.location.pathname : '/'));
+    const href = `${next}${hash}`;
+    const current = `${normalizePath(window.location.pathname)}${window.location.hash}`;
+    if (href !== current) {
+      window.history.pushState({}, '', href);
     }
     setPath(next);
-    window.scrollTo({ top: 0 });
+    if (hash) {
+      window.requestAnimationFrame(() => {
+        document.getElementById(hash.slice(1))?.scrollIntoView({ block: 'start' });
+      });
+    } else {
+      window.scrollTo({ top: 0 });
+    }
   }, []);
 
   return (
