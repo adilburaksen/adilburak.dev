@@ -3,13 +3,10 @@ import {
   ArrowLeft,
   ArrowRight,
   ArrowUpRight,
-  AtSign,
   ChevronDown,
-  CodeXml,
   LockKeyhole,
   Mail,
   MapPin,
-  MessagesSquare,
 } from 'lucide-react';
 import {
   AUTHOR_ALIAS,
@@ -23,6 +20,7 @@ import {
 } from '../constants';
 import { articles, readingLink } from '../articles';
 import { Link } from '../router';
+import SocialButtons from '../components/SocialButtons';
 import './panel-content.css';
 
 const Ext: React.FC<{ href: string; children: React.ReactNode; className?: string }> = ({
@@ -226,16 +224,8 @@ export const Contact: React.FC = () => (
     <p className="nr-p">
       {availability.statement}. The fastest way to reach me is on LinkedIn.
     </p>
+    <SocialButtons />
     <div className="nr-doors">
-      <Ext href={socials.linkedin} className="nr-door-btn">
-        <MessagesSquare size={18} aria-hidden="true" /> LinkedIn
-      </Ext>
-      <Ext href={socials.github} className="nr-door-btn">
-        <CodeXml size={18} aria-hidden="true" /> GitHub
-      </Ext>
-      <Ext href={socials.x} className="nr-door-btn">
-        <AtSign size={18} aria-hidden="true" /> X
-      </Ext>
       <a href={`mailto:${socials.email}`} className="nr-door-btn">
         <Mail size={18} aria-hidden="true" /> {socials.email}
         <ArrowUpRight size={16} aria-hidden="true" />

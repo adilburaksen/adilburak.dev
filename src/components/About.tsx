@@ -2,6 +2,7 @@ import { MapPin } from 'lucide-react';
 import { AUTHOR_FULL_NAME, AUTHOR_PROFILE } from '../constants';
 import PageIntro from './PageIntro';
 import LabeledSection from './LabeledSection';
+import SocialButtons from './SocialButtons';
 import Timeline from './Timeline';
 
 const { availability, role, bio, experience, certifications, stack, interests } = AUTHOR_PROFILE;
@@ -18,6 +19,7 @@ export default function About() {
           <span>{availability.location}</span>
           <span>{availability.statement}</span>
         </div>
+        <SocialButtons className="profile-socials" />
       </LabeledSection>
 
       <LabeledSection title="Experience">

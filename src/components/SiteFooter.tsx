@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { ArrowUp, ArrowUpRight } from 'lucide-react';
 import { AUTHOR_FULL_NAME, AUTHOR_PROFILE } from '../constants';
 import ConsentBanner from './ConsentBanner';
-import ExternalLink from './ExternalLink';
+import SocialButtons from './SocialButtons';
 
 const { socials } = AUTHOR_PROFILE;
 
@@ -16,11 +16,7 @@ export default function SiteFooter() {
     <footer className="site-footer">
       <div className="footer-contact">
         <a href={`mailto:${socials.email}`}>{socials.email}<ArrowUpRight aria-hidden="true" /></a>
-        <div className="footer-networks">
-          <ExternalLink href={socials.github} arrow="none">GitHub</ExternalLink>
-          <ExternalLink href={socials.linkedin} arrow="none">LinkedIn</ExternalLink>
-          <ExternalLink href={socials.x} arrow="none">X</ExternalLink>
-        </div>
+        <SocialButtons className="footer-networks" />
       </div>
       <div className="footer-colophon">
         <span>© {year ? `${year} ` : ''}{AUTHOR_FULL_NAME}</span>

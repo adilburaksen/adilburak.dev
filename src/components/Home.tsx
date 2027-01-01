@@ -6,6 +6,7 @@ import {
 import { Link } from '../router';
 import ExternalLink from './ExternalLink';
 import HeaderAuditor from './HeaderAuditor';
+import SocialButtons from './SocialButtons';
 import TrustBoundaryLab from './TrustBoundaryLab';
 import './home.css';
 
@@ -46,16 +47,6 @@ const manifest = [
   ['05', 'Contact'],
 ] as const;
 
-function SocialLinks() {
-  return (
-    <div className="social-links">
-      <a aria-label="GitHub" title="GitHub" href={socials.github} target="_blank" rel="noopener noreferrer">GitHub</a>
-      <a aria-label="LinkedIn" title="LinkedIn" href={socials.linkedin} target="_blank" rel="noopener noreferrer">LinkedIn</a>
-      <a aria-label="X" title="X" href={socials.x} target="_blank" rel="noopener noreferrer">X</a>
-    </div>
-  );
-}
-
 export default function Home() {
   const cve = PUBLISHED_CVES[0];
   const notes = CORE_NOTE_IDS
@@ -91,7 +82,7 @@ export default function Home() {
           <button type="button" className="ghost-button" onClick={copyEmail}>
             {copied ? 'Email copied' : 'Copy email'}
           </button>
-          <SocialLinks />
+          <SocialButtons />
         </div>
         <TrustBoundaryLab />
         <dl className="statistics" aria-label="Security experience">
@@ -189,6 +180,7 @@ export default function Home() {
           <button type="button" className="ghost-button" onClick={copyEmail}>
             {copied ? 'Email copied' : 'Copy email'}
           </button>
+          <SocialButtons />
         </div>
       </section>
     </>
