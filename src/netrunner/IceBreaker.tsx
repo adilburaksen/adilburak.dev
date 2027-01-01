@@ -2,6 +2,9 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Check, Crosshair, LockKeyhole } from 'lucide-react';
 
 interface IceBreakerProps {
+  layer: number;
+  misses: number;
+  onProgress: (layer: number, misses: number) => void;
   onCracked: (how: 'cracked' | 'skipped') => void;
   sfx?: { confirm: () => void; deny: () => void; glitch: () => void };
 }
@@ -22,14 +25,14 @@ const hex = () =>
 
 /**
  * ICE mini-game: a scanner sweeps a gate; fire while it is inside the open
- * window to drop a layer. Three layers. Space / Enter / the button all fire.
- * The cursor position is written as a CSS variable via CSSOM (CSP-safe).
+ * window to drop a layer. Three layers. Space / Enter / the button / a tap
+ * on the track all fire. Cursor position is written as a CSS variable via
+ * CSSOM (CSP-safe). Layer progress is owned by the parent so closing the
+ * vault dialog does not reset a partial breach.
  */
-const IceBreaker: React.FC<IceBreakerProps> = ({ onCracked, sfx }) => {
-  const [layer, setLayer] = useState(0);
+const IceBreaker: React.FC<IceBreakerProps> = ({ layer, misses, onProgress, onCracked, sfx }) => {
   const [win, setWin] = useState(0.4);
   const [flash, setFlash] = useState<'hit' | 'miss' | null>(null);
-  const [misses, setMisses] = useState(0);
   const [noise, setNoise] = useState('-- -- -- --');
   const flashTimer = useRef<number>();
   const finishTimer = useRef<number>();
@@ -43,7 +46,6 @@ const IceBreaker: React.FC<IceBreakerProps> = ({ onCracked, sfx }) => {
     window.clearTimeout(finishTimer.current);
   }, []);
 
-  // Place the window for the current layer.
   useEffect(() => {
     if (done) return;
     const w = LAYERS[layer].width;
@@ -51,7 +53,6 @@ const IceBreaker: React.FC<IceBreakerProps> = ({ onCracked, sfx }) => {
     setNoise(hex());
   }, [layer, done]);
 
-  // Sweep loop.
   useEffect(() => {
     if (done) return;
     let raf = 0;
@@ -90,19 +91,19 @@ const IceBreaker: React.FC<IceBreakerProps> = ({ onCracked, sfx }) => {
       sfx?.confirm();
       setFlash('hit');
       const next = layer + 1;
-      setLayer(next);
+      onProgress(next, misses);
       if (next >= LAYERS.length) {
         finishTimer.current = window.setTimeout(() => onCracked('cracked'), 450);
       }
     } else {
       sfx?.deny();
       setFlash('miss');
-      setMisses((m) => m + 1);
+      onProgress(layer, misses + 1);
       setNoise(hex());
     }
     window.clearTimeout(flashTimer.current);
     flashTimer.current = window.setTimeout(() => setFlash(null), 260);
-  }, [done, layer, win, sfx, onCracked]);
+  }, [done, layer, misses, win, sfx, onCracked, onProgress]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -126,7 +127,7 @@ const IceBreaker: React.FC<IceBreakerProps> = ({ onCracked, sfx }) => {
         <span aria-hidden="true">{noise}</span>
       </div>
       <p className="nr-p" id="nr-ice-help">
-        Press Breach when the white line is inside the striped gate. Clear all three layers to open the CV.
+        Tap the track, or press Breach, when the brass line is inside the gate. Clear all three layers to open the CV.
       </p>
       <div className="nr-ice-layers" aria-hidden="true">
         {LAYERS.map((_, i) => (
@@ -135,12 +136,20 @@ const IceBreaker: React.FC<IceBreakerProps> = ({ onCracked, sfx }) => {
           </span>
         ))}
       </div>
-      <div ref={trackRef} className="nr-ice-track" aria-hidden="true">
+      <div
+        ref={trackRef}
+        className="nr-ice-track"
+        role="button"
+        tabIndex={0}
+        aria-label="Attempt ICE breach"
+        aria-describedby="nr-ice-help"
+        onClick={fire}
+      >
         <div className="nr-ice-window" />
         <div className="nr-ice-cursor" />
       </div>
       <div className="nr-ice-status" role="status" aria-atomic="true">
-        <span>{done ? 'Decrypting…' : `Layer ${layer + 1} / ${LAYERS.length}`}</span>
+        <span>{done ? 'Decrypting…' : `Layer ${Math.min(layer + 1, LAYERS.length)} / ${LAYERS.length}`}</span>
         <span>{misses} {misses === 1 ? 'miss' : 'misses'}</span>
       </div>
       <div className="nr-ice-actions">
