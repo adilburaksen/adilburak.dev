@@ -16,6 +16,8 @@ import './netrunner.css';
 
 const VAULT_KEY = 'nr-vault';
 const AUDIO_KEY = 'nr-audio';
+const EXPLORED_KEY = 'nr-explored';
+const NODE_IDS = SCENE_NODES.map(n => n.id);
 const consolePanel = { id: 'console', index: '00', object: 'Hidden channel', label: 'Room console', line: '' };
 type Vault = 'locked' | 'cracked' | 'skipped';
 const icons = { terminals: Monitor, shards: Layers, dossier: ContactRound, vault: LockKeyhole, door: DoorOpen };
@@ -34,8 +36,31 @@ function IstanbulTime() {
   return <span className="nr-time"><MapPin size={15} aria-hidden="true"/> Istanbul, TR <time>{time}</time></span>;
 }
 
-function save(key: string, value: string) {
+function readLocal(key: string) {
+  try { return localStorage.getItem(key); } catch { return null; }
+}
+
+function writeLocal(key: string, value: string) {
+  try { localStorage.setItem(key, value); } catch { /* Optional preferences. */ }
+}
+
+function readSession(key: string) {
+  try { return sessionStorage.getItem(key); } catch { return null; }
+}
+
+function writeSession(key: string, value: string) {
   try { sessionStorage.setItem(key, value); } catch { /* Optional preferences. */ }
+}
+
+function parseExplored(raw: string | null): NodeId[] {
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter((id): id is NodeId => NODE_IDS.includes(id));
+  } catch {
+    return [];
+  }
 }
 
 export default function Netrunner() {
@@ -44,6 +69,9 @@ export default function Netrunner() {
   const [active, setActive] = useState<NodeId | 'console' | null>(null);
   const [storm, setStorm] = useState(false);
   const [vault, setVault] = useState<Vault>('locked');
+  const [explored, setExplored] = useState<NodeId[]>([]);
+  const [iceLayer, setIceLayer] = useState(0);
+  const [iceMisses, setIceMisses] = useState(0);
   const [caption, setCaption] = useState('');
   const [soundError, setSoundError] = useState(false);
   const audio = useRef<NetrunnerAudio | null>(null);
@@ -52,28 +80,30 @@ export default function Netrunner() {
   const heading = useRef<HTMLHeadingElement>(null);
   const command = useRef<HTMLInputElement>(null);
   const entry = useRef<HTMLButtonElement>(null);
+  const stage = useRef<HTMLDivElement>(null);
   const previousFocus = useRef<HTMLElement | null>(null);
+  const reduceMotion = useRef(false);
 
   useEffect(() => {
-    try {
-      const v = sessionStorage.getItem(VAULT_KEY);
-      if (v === 'cracked' || v === 'skipped') setVault(v);
-      setSound(sessionStorage.getItem(AUDIO_KEY) !== 'off');
-    } catch { /* Leave defaults when storage is unavailable. */ }
+    const storedVault = readSession(VAULT_KEY);
+    if (storedVault === 'cracked' || storedVault === 'skipped') setVault(storedVault);
+    setSound(readLocal(AUDIO_KEY) !== 'off');
+    setExplored(parseExplored(readLocal(EXPLORED_KEY)));
+    const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const syncMotion = () => { reduceMotion.current = motion.matches; };
+    syncMotion();
+    motion.addEventListener('change', syncMotion);
     return () => {
+      motion.removeEventListener('change', syncMotion);
       audio.current?.close();
       audio.current = null;
       window.clearTimeout(subTimer.current);
     };
   }, []);
 
-  // Never start an audio context until the visitor enters the room with sound.
   function enableAudio() {
     try {
-      if (!audio.current) {
-        audio.current = new NetrunnerAudio();
-        audio.current.preloadVoices();
-      }
+      if (!audio.current) audio.current = new NetrunnerAudio();
       const player = audio.current;
       player.resume();
       player.confirm();
@@ -101,25 +131,42 @@ export default function Netrunner() {
   }
 
   const toggleSound = useCallback(() => {
-    save(AUDIO_KEY, sound ? 'off' : 'on');
+    writeLocal(AUDIO_KEY, sound ? 'off' : 'on');
     setSound(!sound);
     if (!live) return;
     if (sound) {
       audio.current?.stopMusic();
       audio.current?.stopVoice();
+      audio.current?.suspend();
     } else {
       enableAudio();
     }
   }, [live, sound]);
 
+  const markExplored = useCallback((id: NodeId) => {
+    setExplored(prev => {
+      if (prev.includes(id)) return prev;
+      const next = [...prev, id];
+      writeLocal(EXPLORED_KEY, JSON.stringify(next));
+      return next;
+    });
+  }, []);
+
   const openNode = useCallback((id: NodeId) => {
     const node = SCENE_NODES.find(n => n.id === id);
-    if (!node || active === id) return;
+    if (!node) return;
     if (!active) previousFocus.current = document.activeElement as HTMLElement;
     setActive(id);
+    markExplored(id);
     if (sound) audio.current?.glitch(.16);
+    if (id === 'vault' && vault !== 'locked') {
+      window.clearTimeout(subTimer.current);
+      setCaption('');
+      audio.current?.stopVoice();
+      return;
+    }
     speak(id, node.line);
-  }, [active, sound, speak]);
+  }, [active, markExplored, sound, speak, vault]);
 
   const openConsole = useCallback(() => {
     previousFocus.current = document.activeElement as HTMLElement;
@@ -148,6 +195,40 @@ export default function Netrunner() {
   }, [active, vault]);
 
   useEffect(() => {
+    const onVis = () => {
+      if (document.hidden) audio.current?.suspend();
+      else if (live && sound) audio.current?.resume();
+    };
+    document.addEventListener('visibilitychange', onVis);
+    return () => document.removeEventListener('visibilitychange', onVis);
+  }, [live, sound]);
+
+  useEffect(() => {
+    const el = stage.current;
+    if (!el || !live) return;
+    const reset = () => {
+      el.style.setProperty('--nr-px', '0');
+      el.style.setProperty('--nr-py', '0');
+    };
+    const onMove = (event: PointerEvent) => {
+      if (reduceMotion.current || event.pointerType !== 'mouse') return;
+      const box = el.getBoundingClientRect();
+      if (!box.width || !box.height) return;
+      const x = ((event.clientX - box.left) / box.width - 0.5) * 2;
+      const y = ((event.clientY - box.top) / box.height - 0.5) * 2;
+      el.style.setProperty('--nr-px', x.toFixed(3));
+      el.style.setProperty('--nr-py', y.toFixed(3));
+    };
+    el.addEventListener('pointermove', onMove);
+    el.addEventListener('pointerleave', reset);
+    return () => {
+      el.removeEventListener('pointermove', onMove);
+      el.removeEventListener('pointerleave', reset);
+      reset();
+    };
+  }, [live]);
+
+  useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.metaKey || event.ctrlKey || event.altKey || event.repeat || event.isComposing || active === 'console') return;
       if (event.key.toLowerCase() === 'm') toggleSound();
@@ -166,39 +247,61 @@ export default function Netrunner() {
 
   function unlock(how: Exclude<Vault, 'locked'>) {
     setVault(how);
-    save(VAULT_KEY, how);
+    writeSession(VAULT_KEY, how);
     if (sound) audio.current?.glitch(.3);
+  }
+
+  function replayIce() {
+    setVault('locked');
+    writeSession(VAULT_KEY, 'locked');
+    setIceLayer(0);
+    setIceMisses(0);
   }
 
   function panelBody() {
     switch (active) {
-      case 'console': return <RoomConsole input={command} storm={storm} toggleRain={() => setStorm(value => !value)} />;
+      case 'console':
+        return (
+          <RoomConsole
+            input={command}
+            storm={storm}
+            toggleRain={() => setStorm(value => !value)}
+            explored={explored}
+            vaultOpen={vault !== 'locked'}
+            onOpen={openNode}
+          />
+        );
       case 'terminals': return <BreachLogs />;
       case 'shards': return <DataShards />;
       case 'dossier': return <Dossier />;
       case 'door': return <Contact />;
       case 'vault': return vault === 'locked' ? (
-        <IceBreaker onCracked={unlock} sfx={sound ? {
-          confirm: () => audio.current?.confirm(),
-          deny: () => audio.current?.deny(),
-          glitch: () => audio.current?.glitch(),
-        } : undefined}/>
+        <IceBreaker
+          layer={iceLayer}
+          misses={iceMisses}
+          onProgress={(layer, misses) => { setIceLayer(layer); setIceMisses(misses); }}
+          onCracked={unlock}
+          sfx={sound ? {
+            confirm: () => audio.current?.confirm(),
+            deny: () => audio.current?.deny(),
+            glitch: () => audio.current?.glitch(),
+          } : undefined}
+        />
       ) : (
         <>
           <div className="nr-decrypt-banner">
-            {vault === 'cracked' ? 'ICE cleared • CV unlocked' : 'Read-only CV'}
+            {vault === 'cracked' ? 'ICE cleared · CV unlocked' : 'Read-only CV'}
           </div>
           <CvDecrypted />
-          <button type="button" className="nr-btn" onClick={() => {
-            setVault('locked');
-            save(VAULT_KEY, 'locked');
-          }}>Play ICE again</button>
+          <button type="button" className="nr-btn" onClick={replayIce}>Play ICE again</button>
         </>
       );
     }
   }
 
   const current = active === 'console' ? consolePanel : SCENE_NODES.find(n => n.id === active);
+  const exploredCount = explored.length;
+  const focusClass = live && active && active !== 'console' ? ` is-focus-${active}` : '';
   const soundControl = (
     <button type="button" className="nr-btn nr-sound" onClick={toggleSound} aria-pressed={sound}
       title="Toggle sound (M)" aria-label="Sound" aria-keyshortcuts="M">
@@ -208,10 +311,14 @@ export default function Netrunner() {
   );
 
   return (
-    <div className={`nr-root ${live ? 'is-live' : 'is-boot'}`}>
+    <div className={`nr-root ${live ? 'is-live' : 'is-boot'}${focusClass}${vault !== 'locked' ? ' is-vault-open' : ''}`}>
       <header className="nr-hud">
         <SiteBrand className="nr-brand" />
-        {live && <span className="nr-mode">Netrunner</span>}
+        {live && (
+          <span className={`nr-progress${exploredCount === 5 ? ' is-complete' : ''}`}>
+            {exploredCount}/5 EXPLORED
+          </span>
+        )}
         <div className="nr-hud-actions">
           {live && (
             <button type="button" className="nr-btn nr-console-trigger" onClick={openConsole}
@@ -220,27 +327,30 @@ export default function Netrunner() {
             </button>
           )}
           {live && soundControl}
-          <Link to="/" className="nr-btn nr-exit"><ArrowLeft size={17}/> Back to site</Link>
+          <Link to="/" className="nr-btn nr-exit"><ArrowLeft size={17}/> Return to Dossier</Link>
         </div>
       </header>
       <main id="main" tabIndex={-1} className="nr-main">
-        <div className="nr-stage">
-          <img className="nr-scene" src={asset('istanbul.webp')} width="1672" height="941"
-            alt="A neon-lit room overlooking the Bosphorus at night, with desk monitors, glowing cartridges, a hologram, a safe and a door." />
-          <div className={storm ? 'nr-rain nr-storm' : 'nr-rain'} aria-hidden="true"/>
-          {live && SCENE_NODES.map(n => (
-            <button key={n.id} type="button" className={`nr-hotspot nr-at-${n.id}`}
-              onClick={() => openNode(n.id)} aria-haspopup="dialog"
-              aria-label={`${n.object} — ${n.label}`} aria-keyshortcuts={String(Number(n.index))}
-              ref={n.index === '01' ? entry : undefined}
-              onMouseEnter={() => sound && audio.current?.hover()}>
-              <span className="nr-beacon"><span>{n.index}</span><span>{n.label}</span></span>
-            </button>
-          ))}
+        <div className="nr-viewport">
+          <div className="nr-stage" ref={stage}>
+            <img className="nr-scene" src={asset('istanbul.webp')} width="1672" height="941"
+              alt="A rain-lit room overlooking the Bosphorus at night, with desk monitors, cartridges, a hologram, a safe and a door." />
+            <div className={storm ? 'nr-rain nr-storm' : 'nr-rain'} aria-hidden="true"/>
+            {live && SCENE_NODES.map(n => (
+              <button key={n.id} type="button"
+                className={`nr-hotspot nr-at-${n.id}${explored.includes(n.id) ? ' is-explored' : ''}${n.id === 'vault' && vault !== 'locked' ? ' is-unlocked' : ''}${active === n.id ? ' is-active' : ''}`}
+                onClick={() => openNode(n.id)} aria-haspopup="dialog"
+                aria-label={`${n.object} — ${n.label}`} aria-keyshortcuts={String(Number(n.index))}
+                ref={n.index === '01' ? entry : undefined}
+                onMouseEnter={() => sound && audio.current?.hover()}>
+                <span className="nr-beacon"><span>{n.index}</span><span>{n.label}</span></span>
+              </button>
+            ))}
+          </div>
         </div>
         {!live ? (
           <section className="nr-intro">
-            <div className="nr-kicker"><i aria-hidden="true"/>{AUTHOR_ALIAS} &nbsp; / &nbsp; Interactive portfolio</div>
+            <p className="nr-kicker">{AUTHOR_ALIAS} · Interactive portfolio</p>
             <h1>Netrunner</h1>
             <p>Step into my workspace above the Bosphorus. Explore five objects to find my research, projects, and CV.</p>
             <div className="nr-intro-controls">
@@ -260,11 +370,14 @@ export default function Netrunner() {
               {SCENE_NODES.map(n => {
                 const Icon = n.id === 'vault' && vault !== 'locked' ? LockKeyholeOpen : icons[n.id];
                 return (
-                  <button type="button" key={n.id} className="nr-node" onClick={() => openNode(n.id)}
+                  <button type="button" key={n.id}
+                    className={`nr-node${explored.includes(n.id) ? ' is-explored' : ''}${n.id === 'vault' && vault !== 'locked' ? ' is-unlocked' : ''}`}
+                    onClick={() => openNode(n.id)}
                     aria-haspopup="dialog" aria-keyshortcuts={String(Number(n.index))}
                     onMouseEnter={() => sound && audio.current?.hover()}>
                     <span className="nr-number">{n.index}</span>
                     <Icon size={19} aria-hidden="true"/>{n.label}
+                    {explored.includes(n.id) && <i className="nr-done" aria-hidden="true"/>}
                     <ChevronRight size={16} className="nr-forward" aria-hidden="true"/>
                   </button>
                 );
@@ -281,7 +394,8 @@ export default function Netrunner() {
       </footer>
 
       {current && (
-        <dialog className="nr-panel" ref={dialog} aria-labelledby="nr-panel-title"
+        <dialog className={`nr-panel${active === 'vault' && vault !== 'locked' ? ' is-unlocked' : ''}`} ref={dialog}
+          aria-labelledby="nr-panel-title"
           onCancel={e => { e.preventDefault(); closePanel(); }}
           onClick={e => { if (e.target === e.currentTarget) closePanel(); }}>
           <div className="nr-panel-inner">

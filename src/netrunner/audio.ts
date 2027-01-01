@@ -4,14 +4,14 @@ const MUSIC_LEVEL = 0.32;
 const MUSIC_DUCKED = 0.1;
 const VOICE_TAIL_FADE = 0.08;
 const VOICE_STOP_FADE = 0.12;
+const MUSIC_STOP_MS = 420;
 
 type Ctx = AudioContext;
 
 /**
  * Netrunner audio: one AudioContext, three buses (music / voice / sfx).
- * The ambient loop is sample-accurate (AudioBufferSourceNode.loop), voice
- * lines run through a light "comm channel" EQ and duck the music, and all
- * UI sounds are synthesized here — no third-party samples.
+ * Voice clips load on demand. The ambient loop is sample-accurate, voice
+ * lines duck the music, and UI sounds are synthesized here.
  * Must be created from a user gesture (autoplay policy).
  */
 export class NetrunnerAudio {
@@ -24,10 +24,11 @@ export class NetrunnerAudio {
   private musicVersion = 0;
   private voiceVersion = 0;
   private musicSrc: AudioBufferSourceNode | null = null;
+  private musicStopping: Promise<void> | null = null;
   private voiceSrc: AudioBufferSourceNode | null = null;
-  // Per-line envelope so a line never ends on a hard cut (natural end or interrupt).
   private voiceEnv: GainNode | null = null;
   private noise: AudioBuffer;
+  private closed = false;
 
   constructor() {
     const AC: typeof AudioContext =
@@ -41,7 +42,6 @@ export class NetrunnerAudio {
     this.music.gain.value = 0;
     this.music.connect(this.master);
 
-    // Comm-channel voice chain: trim lows, lift presence a touch.
     const hp = this.ctx.createBiquadFilter();
     hp.type = 'highpass';
     hp.frequency.value = 140;
@@ -67,7 +67,13 @@ export class NetrunnerAudio {
   }
 
   resume() {
+    if (this.closed) return;
     if (this.ctx.state === 'suspended') void this.ctx.resume();
+  }
+
+  suspend() {
+    if (this.closed) return;
+    if (this.ctx.state === 'running') void this.ctx.suspend();
   }
 
   private load(url: string): Promise<AudioBuffer> {
@@ -85,11 +91,9 @@ export class NetrunnerAudio {
     return p;
   }
 
-  preloadVoices() {
-    Object.values(VOICE_SRC).forEach((u) => void this.load(u).catch(() => {}));
-  }
-
   async startMusic() {
+    if (this.closed) return;
+    if (this.musicStopping) await this.musicStopping;
     const version = ++this.musicVersion;
     if (this.musicSrc) return;
     const probe = document.createElement('audio');
@@ -100,11 +104,10 @@ export class NetrunnerAudio {
     } catch {
       buf = await this.load(AMBIENT_SRC.mp3);
     }
-    if (this.musicSrc || version !== this.musicVersion) return;
+    if (this.closed || this.musicSrc || version !== this.musicVersion) return;
     const src = this.ctx.createBufferSource();
     src.buffer = buf;
     src.loop = true;
-    // MP3 decoders may keep encoder padding; loop over the exact musical span.
     const pad = Math.max(0, buf.duration - AMBIENT_LOOP_SECONDS);
     if (pad > 0.005) {
       src.loopStart = Math.min(pad, 0.03);
@@ -121,14 +124,18 @@ export class NetrunnerAudio {
     const src = this.musicSrc;
     if (!src) return;
     this.musicSrc = null;
-    this.ramp(this.music.gain, 0, 0.5);
-    window.setTimeout(() => {
-      try {
-        src.stop();
-      } catch {
-        /* already stopped */
-      }
-    }, 600);
+    this.ramp(this.music.gain, 0, 0.28);
+    this.musicStopping = new Promise((resolve) => {
+      window.setTimeout(() => {
+        try {
+          src.stop();
+        } catch {
+          /* already stopped */
+        }
+        if (this.musicStopping) this.musicStopping = null;
+        resolve();
+      }, MUSIC_STOP_MS);
+    });
   }
 
   get musicOn() {
@@ -145,7 +152,7 @@ export class NetrunnerAudio {
     } catch {
       return;
     }
-    if (version !== this.voiceVersion) return;
+    if (this.closed || version !== this.voiceVersion) return;
     const src = this.ctx.createBufferSource();
     src.buffer = buf;
     const env = this.ctx.createGain();
@@ -156,7 +163,6 @@ export class NetrunnerAudio {
     if (this.musicSrc) this.ramp(this.music.gain, MUSIC_DUCKED, 0.25);
     this.glitch(0.12);
     const t0 = this.ctx.currentTime + 0.08;
-    // Soften the last 80 ms; some TTS takes stop right on the final syllable.
     const tail = Math.min(VOICE_TAIL_FADE, buf.duration / 4);
     env.gain.setValueAtTime(1, t0 + buf.duration - tail);
     env.gain.linearRampToValueAtTime(0, t0 + buf.duration);
@@ -178,7 +184,6 @@ export class NetrunnerAudio {
     if (!src) return;
     this.voiceSrc = null;
     this.voiceEnv = null;
-    // Fade out instead of cutting, which clicks when another line interrupts.
     const t = this.ctx.currentTime;
     if (env) {
       env.gain.cancelScheduledValues(t);
@@ -193,8 +198,8 @@ export class NetrunnerAudio {
     if (this.musicSrc) this.ramp(this.music.gain, MUSIC_LEVEL, 0.8);
   }
 
-  /** Short rising chirp for hover/focus. */
   hover() {
+    if (this.closed || this.ctx.state !== 'running') return;
     const t = this.ctx.currentTime;
     const o = this.ctx.createOscillator();
     const g = this.ctx.createGain();
@@ -209,8 +214,8 @@ export class NetrunnerAudio {
     o.stop(t + 0.08);
   }
 
-  /** Two-step confirm blip. */
   confirm() {
+    if (this.closed || this.ctx.state !== 'running') return;
     const t = this.ctx.currentTime;
     [0, 0.07].forEach((dt, i) => {
       const o = this.ctx.createOscillator();
@@ -226,8 +231,8 @@ export class NetrunnerAudio {
     });
   }
 
-  /** Low buzz for a failed action. */
   deny() {
+    if (this.closed || this.ctx.state !== 'running') return;
     const t = this.ctx.currentTime;
     const o = this.ctx.createOscillator();
     const g = this.ctx.createGain();
@@ -243,8 +248,8 @@ export class NetrunnerAudio {
     this.glitch(0.1);
   }
 
-  /** Band-passed noise burst — the "signal tear". */
   glitch(dur = 0.18) {
+    if (this.closed || this.ctx.state !== 'running') return;
     const t = this.ctx.currentTime;
     const src = this.ctx.createBufferSource();
     src.buffer = this.noise;
@@ -262,6 +267,7 @@ export class NetrunnerAudio {
   }
 
   close() {
+    this.closed = true;
     this.musicVersion++;
     this.stopVoice();
     try {

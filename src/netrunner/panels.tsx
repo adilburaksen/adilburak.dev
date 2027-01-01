@@ -21,7 +21,7 @@ import {
   PUBLISHED_CVES,
   RESEARCH_POSTS,
 } from '../constants';
-import { readingLink } from '../articles';
+import { articles, readingLink } from '../articles';
 import { Link } from '../router';
 import './panel-content.css';
 
@@ -124,15 +124,29 @@ export const DataShards: React.FC = () => (
       })}
     </Block>
     <Block title="Writing" count={RESEARCH_POSTS.length}>
-      {RESEARCH_POSTS.map((post) => (
-        <Ext key={post.id} href={readingLink(post)} className="nr-shard">
+      {RESEARCH_POSTS.map((post) => {
+        const href = readingLink(post);
+        const body = (
           <span>
             <time className="nr-shard-id" dateTime={post.date}>{post.date}</time>
             <span className="nr-shard-title">{post.title}</span>
             <span className="nr-shard-meta">{post.tags.join(' · ')}</span>
           </span>
-        </Ext>
-      ))}
+        );
+        if (articles.has(href)) {
+          return (
+            <Link key={post.id} to={href} className="nr-shard">
+              {body}
+              <ArrowRight aria-hidden="true" size={16} />
+            </Link>
+          );
+        }
+        return (
+          <Ext key={post.id} href={href} className="nr-shard">
+            {body}
+          </Ext>
+        );
+      })}
     </Block>
   </>
 );

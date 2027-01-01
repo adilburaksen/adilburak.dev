@@ -116,6 +116,21 @@ function cspDirectives(csp: string): Map<string, string> {
   return dirs;
 }
 
+function cspSourceTokens(dirs: Map<string, string>): string[] {
+  return [...dirs.values()].flatMap(value => value.split(/\s+/).filter(Boolean));
+}
+
+function cookieAttributes(cookie: string): Map<string, string> {
+  const attrs = new Map<string, string>();
+  const parts = cookie.split(';').map(part => part.trim()).filter(Boolean);
+  for (const part of parts.slice(1)) {
+    const eq = part.indexOf('=');
+    if (eq === -1) attrs.set(part.toLowerCase(), '');
+    else attrs.set(part.slice(0, eq).trim().toLowerCase(), part.slice(eq + 1).trim());
+  }
+  return attrs;
+}
+
 function finding(id: string, title: string, grade: Grade, detail: string): Finding {
   return { id, title, grade, detail };
 }
@@ -145,7 +160,7 @@ export function auditHeaders(raw: string): AuditResult {
     findings.push(finding('csp', 'Content-Security-Policy', 'warn', 'Only Content-Security-Policy-Report-Only is set, so the policy is not enforced.'));
   } else {
     const unsafe = /'unsafe-inline'|'unsafe-eval'/.test(csp);
-    const wildcard = /(^|\s)\*(\s|$)/.test(csp) || dirs.get('default-src') === '*';
+    const wildcard = cspSourceTokens(dirs).includes('*');
     const hasDefault = dirs.has('default-src');
     const objectNone = (dirs.get('object-src') ?? dirs.get('default-src') ?? '') === "'none'";
     if (wildcard) {
@@ -174,13 +189,20 @@ export function auditHeaders(raw: string): AuditResult {
     }
   }
 
-  const framed = ancestors.includes("'none'") || ancestors.includes("'self'") || xfo === 'DENY' || xfo === 'SAMEORIGIN';
-  if (!framed) {
-    findings.push(finding('clickjack', 'Clickjacking', 'fail', 'Neither X-Frame-Options nor CSP frame-ancestors blocks framing.'));
-  } else if (xfo && xfo !== 'DENY' && xfo !== 'SAMEORIGIN' && !ancestors) {
+  if (dirs.has('frame-ancestors')) {
+    const ancestorTokens = ancestors.split(/\s+/).filter(Boolean);
+    const ancestorOpen = ancestorTokens.includes('*') || !(ancestorTokens.includes("'none'") || ancestorTokens.includes("'self'"));
+    if (ancestorOpen) {
+      findings.push(finding('clickjack', 'Clickjacking', 'fail', 'CSP frame-ancestors is the effective framing policy and does not restrict embedding.'));
+    } else {
+      findings.push(finding('clickjack', 'Clickjacking', 'pass', 'Framing is restricted by CSP frame-ancestors.'));
+    }
+  } else if (xfo === 'DENY' || xfo === 'SAMEORIGIN') {
+    findings.push(finding('clickjack', 'Clickjacking', 'pass', 'Framing is restricted by X-Frame-Options.'));
+  } else if (xfo) {
     findings.push(finding('clickjack', 'Clickjacking', 'fail', `X-Frame-Options is set to ${xfo}, which does not prevent framing.`));
   } else {
-    findings.push(finding('clickjack', 'Clickjacking', 'pass', 'Framing is restricted by X-Frame-Options or frame-ancestors.'));
+    findings.push(finding('clickjack', 'Clickjacking', 'fail', 'Neither X-Frame-Options nor CSP frame-ancestors blocks framing.'));
   }
 
   if (coop === 'same-origin' && (corp === 'same-origin' || corp === 'same-site')) {
@@ -209,8 +231,9 @@ export function auditHeaders(raw: string): AuditResult {
     findings.push(finding('cookies', 'Cookies', 'pass', 'No Set-Cookie header was supplied in this sample.'));
   } else {
     const weak = cookies.filter(cookie => {
-      const lower = cookie.toLowerCase();
-      return !lower.includes('secure') || !lower.includes('httponly') || !/samesite=(lax|strict|none)/i.test(cookie);
+      const attrs = cookieAttributes(cookie);
+      const sameSite = (attrs.get('samesite') ?? '').toLowerCase();
+      return !attrs.has('secure') || !attrs.has('httponly') || !/^(lax|strict|none)$/.test(sameSite);
     });
     if (weak.length) {
       findings.push(finding('cookies', 'Cookies', 'fail', 'A cookie is missing Secure, HttpOnly, or SameSite.'));

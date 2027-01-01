@@ -15,7 +15,7 @@
 ## Features
 
 - **Portfolio** — a matte-obsidian field dossier with a left index rail, trust-boundary lab, header auditor, and field notes. Dark mode is the default; light mode is warm paper. Fonts and artwork are served locally.
-- **Netrunner** — explore an illustrated Istanbul room by touch, mouse, or keyboard. Keys 1–5 open the corresponding panels, M toggles sound and Escape closes a panel. Space or Enter plays the three-stage ICE game. A skip button opens the same CV. Within the room, press `/` or use the console button for a few hidden interactions.
+- **Netrunner** — explore an illustrated Istanbul room by touch, mouse, or keyboard. Keys 1–5 open the corresponding panels, M toggles sound and Escape closes a panel. Space, Enter, or a tap on the ICE track plays the three-stage game. A skip button opens the same CV. Within the room, press `/` or use the console button for hidden commands such as `ls` and `open`.
 - **Prerendered, then hydrated** — every route is statically rendered to its own HTML at build time (`scripts/prerender.mjs`) for crawlers, social previews, and no-JS fetchers, then hydrated into a client-side app
 - **Views** — Home, About, Writing, Projects, Disclosures, and Netrunner, with a lightweight custom router (`src/router.tsx`)
 - **Writing** — read locally rendered posts, search the archive by title, date, topic, or summary and follow a link to the original on Medium. Entries live in `src/data/writing.json` and can be auto-synced from the Medium feed (see [Adding a Post](#adding-a-post))
@@ -34,7 +34,7 @@
 | Framework  | React 18 + TypeScript                  |
 | Build Tool | Vite                                   |
 | Styling    | Tailwind CSS 3 (PostCSS + Autoprefixer)|
-| Fonts      | Inter, JetBrains Mono, Orbitron (local via Fontsource) |
+| Fonts      | Inter, JetBrains Mono (local via Fontsource) |
 | Hosting    | Netlify                                |
 | CI         | GitHub Actions (Medium → Writing sync) |
 
