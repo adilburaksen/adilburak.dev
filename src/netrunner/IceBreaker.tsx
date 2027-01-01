@@ -36,14 +36,27 @@ const IceBreaker: React.FC<IceBreakerProps> = ({ layer, misses, onProgress, onCr
   const [noise, setNoise] = useState('-- -- -- --');
   const flashTimer = useRef<number>();
   const finishTimer = useRef<number>();
+  const pendingFinish = useRef(false);
+  const onCrackedRef = useRef(onCracked);
   const trackRef = useRef<HTMLDivElement>(null);
   const pos = useRef(0);
   const dir = useRef(1);
   const done = layer >= LAYERS.length;
+  onCrackedRef.current = onCracked;
 
-  useEffect(() => () => {
-    window.clearTimeout(flashTimer.current);
-    window.clearTimeout(finishTimer.current);
+  useEffect(() => {
+    // A finished layer can be restored after the vault closed during the
+    // decrypt delay. Complete the unlock so the visitor is never stuck.
+    const restoredComplete = layer >= LAYERS.length;
+    if (restoredComplete) onCrackedRef.current('cracked');
+    return () => {
+      window.clearTimeout(flashTimer.current);
+      window.clearTimeout(finishTimer.current);
+      if (!restoredComplete && pendingFinish.current) {
+        pendingFinish.current = false;
+        onCrackedRef.current('cracked');
+      }
+    };
   }, []);
 
   useEffect(() => {
@@ -93,7 +106,11 @@ const IceBreaker: React.FC<IceBreakerProps> = ({ layer, misses, onProgress, onCr
       const next = layer + 1;
       onProgress(next, misses);
       if (next >= LAYERS.length) {
-        finishTimer.current = window.setTimeout(() => onCracked('cracked'), 450);
+        pendingFinish.current = true;
+        finishTimer.current = window.setTimeout(() => {
+          pendingFinish.current = false;
+          onCracked('cracked');
+        }, 450);
       }
     } else {
       sfx?.deny();
