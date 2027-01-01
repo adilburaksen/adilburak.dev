@@ -135,6 +135,12 @@ function finding(id: string, title: string, grade: Grade, detail: string): Findi
   return { id, title, grade, detail };
 }
 
+function frameAncestorsUnrestricted(ancestors: string): boolean {
+  const tokens = ancestors.split(/\s+/).filter(Boolean).map(token => token.toLowerCase());
+  if (!tokens.length) return true;
+  return tokens.some(token => token === '*' || /^[a-z][a-z0-9+.-]*:$/.test(token));
+}
+
 export function auditHeaders(raw: string): AuditResult {
   const headers = parseHeaders(raw);
   const findings: Finding[] = [];
@@ -190,8 +196,7 @@ export function auditHeaders(raw: string): AuditResult {
   }
 
   if (dirs.has('frame-ancestors')) {
-    const ancestorTokens = ancestors.split(/\s+/).filter(Boolean);
-    const ancestorOpen = ancestorTokens.includes('*') || !(ancestorTokens.includes("'none'") || ancestorTokens.includes("'self'"));
+    const ancestorOpen = frameAncestorsUnrestricted(ancestors);
     if (ancestorOpen) {
       findings.push(finding('clickjack', 'Clickjacking', 'fail', 'CSP frame-ancestors is the effective framing policy and does not restrict embedding.'));
     } else {
