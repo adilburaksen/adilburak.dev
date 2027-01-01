@@ -135,10 +135,22 @@ function finding(id: string, title: string, grade: Grade, detail: string): Findi
   return { id, title, grade, detail };
 }
 
+function frameAncestorHost(token: string): string {
+  let hostSource = token;
+  const schemeSep = hostSource.indexOf('://');
+  if (schemeSep !== -1) hostSource = hostSource.slice(schemeSep + 3);
+  else if (hostSource.startsWith('//')) hostSource = hostSource.slice(2);
+  return hostSource.split(/[:/]/, 1)[0];
+}
+
 function frameAncestorsUnrestricted(ancestors: string): boolean {
   const tokens = ancestors.split(/\s+/).filter(Boolean).map(token => token.toLowerCase());
   if (!tokens.length) return true;
-  return tokens.some(token => token === '*' || /^[a-z][a-z0-9+.-]*:$/.test(token));
+  return tokens.some(token =>
+    token === '*'
+    || /^[a-z][a-z0-9+.-]*:$/.test(token)
+    || frameAncestorHost(token) === '*'
+  );
 }
 
 export function auditHeaders(raw: string): AuditResult {
