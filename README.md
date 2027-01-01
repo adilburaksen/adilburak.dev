@@ -14,7 +14,7 @@
 
 ## Features
 
-- **Portfolio** — a day and night panorama of Istanbul follows the saved theme. The home page shows local time in Istanbul, recent writing and featured research. Fonts and artwork are served locally.
+- **Portfolio** — a matte-obsidian field dossier with a left index rail, trust-boundary lab, header auditor, and field notes. Dark mode is the default; light mode is warm paper. Fonts and artwork are served locally.
 - **Netrunner** — explore an illustrated Istanbul room by touch, mouse, or keyboard. Keys 1–5 open the corresponding panels, M toggles sound and Escape closes a panel. Space or Enter plays the three-stage ICE game. A skip button opens the same CV. Within the room, press `/` or use the console button for a few hidden interactions.
 - **Prerendered, then hydrated** — every route is statically rendered to its own HTML at build time (`scripts/prerender.mjs`) for crawlers, social previews, and no-JS fetchers, then hydrated into a client-side app
 - **Views** — Home, About, Writing, Projects, Disclosures, and Netrunner, with a lightweight custom router (`src/router.tsx`)
@@ -49,7 +49,7 @@ adilburak.dev/
 │   ├── .well-known/security.txt
 │   ├── _headers            # Netlify security + caching headers
 │   ├── _redirects          # SPA routing + real 404
-│   ├── theme-init.js       # Applies saved theme before paint (no flash)
+│   ├── theme-init.js       # Defaults to dark; applies saved theme before paint
 │   ├── favicon.svg
 │   ├── oracle.webp         # Profile illustration
 │   ├── netrunner/          # Istanbul scene and audio tracks
@@ -61,7 +61,7 @@ adilburak.dev/
 │   └── sync-writing.mjs    # Fetch Medium RSS → src/data/writing.json
 ├── src/
 │   ├── components/         # UI (Home, About, Writing, Projects, Disclosures,
-│   │                       #  SiteHeader/Footer, ThemeToggle, ConsentBanner, …)
+│   │                       #  IndexRail, TrustBoundaryLab, HeaderAuditor, …)
 │   ├── data/
 │   │   └── writing.json    # Writing archive (source of truth)
 │   ├── analytics.ts        # Consent-gated gtag

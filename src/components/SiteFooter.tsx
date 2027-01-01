@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { ArrowUp, ArrowUpRight } from 'lucide-react';
 import { AUTHOR_FULL_NAME, AUTHOR_PROFILE } from '../constants';
 import ConsentBanner from './ConsentBanner';
@@ -6,8 +7,13 @@ import ExternalLink from './ExternalLink';
 const { socials } = AUTHOR_PROFILE;
 
 export default function SiteFooter() {
+  const [year, setYear] = useState('');
+  useEffect(() => {
+    setYear(String(new Date().getFullYear()));
+  }, []);
+
   return (
-    <footer className="shell site-footer">
+    <footer className="site-footer">
       <div className="footer-contact">
         <a href={`mailto:${socials.email}`}>{socials.email}<ArrowUpRight aria-hidden="true" /></a>
         <div className="footer-networks">
@@ -17,7 +23,7 @@ export default function SiteFooter() {
         </div>
       </div>
       <div className="footer-colophon">
-        <span>© {new Date().getFullYear()} {AUTHOR_FULL_NAME}</span>
+        <span>© {year ? `${year} ` : ''}{AUTHOR_FULL_NAME}</span>
         <a href="/.well-known/security.txt">security.txt</a>
         <a href="#root" className="to-top">Back to top <ArrowUp aria-hidden="true" size={15}/></a>
       </div>
